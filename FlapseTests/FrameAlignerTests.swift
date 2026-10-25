@@ -195,4 +195,48 @@ final class FrameAlignerTests: XCTestCase {
         XCTAssertEqual(recovered?.height ?? 0, 0.25, accuracy: 0.001)
         XCTAssertEqual(recovered?.roll ?? 0, 0.02, accuracy: 0.001)
     }
+
+    func testManualApplyToAllTracksSelectedRegionAcrossTranslatedFrame() {
+        let reference = pattern(offsetX: 0, offsetY: 0)
+        let target = pattern(offsetX: 48, offsetY: 64)
+        let selected = ManualAlignment(
+            center: CGPoint(x: 0.5, y: 0.375),
+            zoom: 1.25,
+            rotation: 7
+        )
+
+        let matches = FrameAligner.manualAlignmentMatches(
+            frames: [reference, target],
+            referenceIndex: 0,
+            selected: selected
+        )
+
+        XCTAssertEqual(matches.count, 2)
+        XCTAssertEqual(matches[0], selected)
+        XCTAssertEqual(matches[1]?.center.x ?? 0, 0.60, accuracy: 0.05)
+        XCTAssertEqual(matches[1]?.center.y ?? 0, 0.475, accuracy: 0.05)
+        XCTAssertEqual(matches[1]?.zoom ?? 0, selected.zoom, accuracy: 0.001)
+        XCTAssertEqual(matches[1]?.rotation ?? 0, selected.rotation, accuracy: 0.001)
+    }
+
+    func testManualApplyToAllDoesNotInventMatchForUnrelatedBlankFrame() {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let unrelated = UIGraphicsImageRenderer(
+            size: CGSize(width: 480, height: 640),
+            format: format
+        ).image { _ in
+            UIColor.red.setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: 480, height: 640))
+        }.jpegData(compressionQuality: 0.95)!
+
+        let matches = FrameAligner.manualAlignmentMatches(
+            frames: [pattern(offsetX: 0, offsetY: 0), unrelated],
+            referenceIndex: 0,
+            selected: ManualAlignment(center: CGPoint(x: 0.5, y: 0.375), zoom: 1)
+        )
+
+        XCTAssertNil(matches[1])
+    }
 }

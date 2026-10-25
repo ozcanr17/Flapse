@@ -1,12 +1,15 @@
 # Flapse App Store Yayın Durumu
 
-Son güncelleme: 11 Ağustos 2026
+Son güncelleme: 13 Ağustos 2026
 
 ## Kısa sonuç
 
 Flapse'ın kod, Release derleme, güvenlik, gizlilik manifesti ve otomatik test tarafındaki hazırlıkları tamamlanmıştır. Uygulama henüz App Store'a gönderilmiş değildir. Yayın öncesinde Apple Developer Portal ve App Store Connect üzerinde yalnızca hesap sahibi tarafından tamamlanabilecek işlemler bulunmaktadır.
 
 Kod tarafındaki mevcut durum: **1.0 (1) yayın adayı hazır; Apple hesabındaki manuel adımlar tamamlandıktan sonra yüklenebilir.**
+
+Tek kanonik ve güncel gönderim sırası `YAYINLAMA_REHBERI.md` dosyasındadır. Bu dosya
+durum özeti olarak korunur; işlem sırasında nihai yönerge esas alınmalıdır.
 
 ## 11 Ağustos 2026 yayın adayı doğrulaması
 

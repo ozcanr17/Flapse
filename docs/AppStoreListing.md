@@ -51,7 +51,7 @@ STAY ON STREAK
 
 TOGETHER & EVERYWHERE
 • Capture Together: send a link, and a friend joins your project — both of you add frames to one shared story
-• iCloud backup: your projects return on any device you sign into
+• iCloud backup: your projects return on devices using the same iCloud account
 • Before & After share cards and on-device AI captions for posting
 • 20 languages, switchable inside the app
 
@@ -95,7 +95,7 @@ SERİNİ KORU
 
 BİRLİKTE VE HER YERDE
 • Birlikte Çekim: bir bağlantı gönder, arkadaşın projene katılsın — aynı hikayeye ikiniz de kare ekleyin
-• iCloud yedekleme: projelerine giriş yaptığın her cihazda kavuş
+• iCloud yedekleme: aynı iCloud hesabını kullanan cihazlarında projelerine kavuş
 • Önce & Sonra kartları ve cihaz üstü AI paylaşım metinleri
 • Uygulama içinden değiştirilebilen 20 dil
 
@@ -143,7 +143,7 @@ Localized IAP display names: Pro (Aylık/Monthly), Pro (Yıllık/Yearly), Pro (�
 ## App Review Notes (paste into the Notes field)
 
 ```
-Flapse is a daily-photo timelapse app. No account is required: Sign in with Apple is optional (a "Continue without signing in" option is offered) and only links projects to the user's own iCloud. Account deletion is available in Settings → Hesap → Hesabı sil.
+Flapse is a daily-photo timelapse app. No account is required: Sign in with Apple is optional (a "Continue without signing in" option is offered). Sign in with Apple and the device's iCloud account are separate; project sync uses the user's private iCloud account only when iCloud backup is enabled. Flapse stores the optional Apple sign-in identifier only in the device Keychain and sends no account record to a developer server. The local sign-in record can be deleted in Settings → Hesap → Hesabı sil.
 
 • Pro paywall: tap + on the home screen after one project exists, or Settings → Upgrade. Eligible new subscribers receive a 7-day free trial; a sandbox account can complete the flow.
 • Capture Together requires an iCloud account; without one the app falls back to a plain text invite. Testing needs two iCloud accounts (owner shares a link, invitee joins).

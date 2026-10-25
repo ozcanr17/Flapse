@@ -808,7 +808,8 @@ private enum AlignMode: String, CaseIterable, Identifiable {
 
 /// Manuel hizalama ekranı — WYSIWYG. Kutu, videonun çıktısıyla aynı (3:4) orandadır;
 /// kullanıcı fotoğrafı SÜRÜKLEYEREK özneyi ortalar ve yakınlaştırmayı ayarlar. Kutuda
-/// ne görüyorsa videoda o olur. Bu seçim tüm karelere uygulanır.
+/// ne görüyorsa videoda o olur. “Tümüne Uygula” aynı koordinatı kopyalamak yerine
+/// seçilen semantik bölgeyi diğer karelerde Vision ile takip eder.
 private struct ManualAlignView: View {
     let imagesData: [Data]
     var ratio: CGFloat = 3.0 / 4.0
@@ -822,6 +823,8 @@ private struct ManualAlignView: View {
     @State private var dragStart: CGPoint?
     @State private var pinchStartZoom: CGFloat?
     @State private var rotationStart: Double?
+    @State private var isApplyingToAll = false
+    @State private var applyToAllTask: Task<Void, Never>?
 
     private var manual: ManualAlignment {
         get { manuals.indices.contains(index) ? manuals[index] : ManualAlignment(center: CGPoint(x: 0.5, y: 0.5), zoom: 1) }
@@ -932,13 +935,40 @@ private struct ManualAlignView: View {
 
                     Spacer()
 
-                    Button("Tümüne Uygula") {
-                        let value = manual
-                        manuals = Array(repeating: value, count: manuals.count)
+                    Button {
+                        applyToAllTask?.cancel()
+                        let selected = manual
+                        let referenceIndex = index
+                        let frames = imagesData
+                        isApplyingToAll = true
+                        applyToAllTask = Task {
+                            let matches = await Task.detached(priority: .userInitiated) {
+                                FrameAligner.manualAlignmentMatches(
+                                    frames: frames,
+                                    referenceIndex: referenceIndex,
+                                    selected: selected
+                                )
+                            }.value
+                            guard !Task.isCancelled else { return }
+                            for matchIndex in manuals.indices {
+                                if matches.indices.contains(matchIndex), let match = matches[matchIndex] {
+                                    manuals[matchIndex] = match
+                                }
+                            }
+                            isApplyingToAll = false
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if isApplyingToAll {
+                                ProgressView().controlSize(.small)
+                            }
+                            Text("Tümüne Uygula")
+                        }
                     }
                     .font(Theme.caption(13))
                     .buttonStyle(.bordered)
                     .tint(theme.accent)
+                    .disabled(isApplyingToAll || imagesData.count < 2)
                 }
 
                 HStack(spacing: 12) {
@@ -967,6 +997,10 @@ private struct ManualAlignView: View {
         .task(id: index) {
             guard imagesData.indices.contains(index) else { return }
             uiImage = await ImageDownsampler.image(from: imagesData[index], maxPixelSize: 1400)
+        }
+        .onDisappear {
+            applyToAllTask?.cancel()
+            applyToAllTask = nil
         }
     }
 

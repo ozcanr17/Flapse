@@ -30,6 +30,26 @@ enum AlignmentSubject: String, Equatable {
 
 enum FrameAligner {
 
+    private enum ManualLandmark: Hashable {
+        case animalNose, animalLeftEye, animalRightEye, animalLeftEar, animalRightEar
+        case faceNose, faceLeftEye, faceRightEye, faceCenter
+        case human(String)
+    }
+
+    private struct LandmarkSet {
+        var points: [ManualLandmark: CGPoint] = [:]
+
+        func closest(to point: CGPoint, maximumDistance: CGFloat = 0.16) -> ManualLandmark? {
+            points.min {
+                FrameAligner.normalizedDistance($0.value, point)
+                    < FrameAligner.normalizedDistance($1.value, point)
+            }
+            .flatMap {
+                FrameAligner.normalizedDistance($0.value, point) <= maximumDistance ? $0.key : nil
+            }
+        }
+    }
+
     private struct CoupleFacePair {
         let left: VNFeaturePrintObservation
         let right: VNFeaturePrintObservation
@@ -56,6 +76,86 @@ enum FrameAligner {
 
     static func shouldMirror(sameDistance: Float, mirroredDistance: Float) -> Bool {
         mirroredDistance + 0.02 < sameDistance
+    }
+
+    /// “Tümüne Uygula” için seçilen kaynak noktasını diğer karelerde gerçekten
+    /// arar. Öncelik aynı semantik Vision landmark'ıdır (ör. hayvan burnu veya insan
+    /// bileği). Landmark bulunamazsa seçili bölgenin neural feature print'i sahne
+    /// kaydının çevresindeki adaylarla karşılaştırılır. Her iki yöntem de güvenilir
+    /// değilse yalnız güvenli görüntü kaydı kullanılır; tahmin uydurulmaz.
+    static func manualAlignmentMatches(
+        frames: [Data],
+        referenceIndex: Int,
+        selected: ManualAlignment
+    ) -> [ManualAlignment?] {
+        guard frames.indices.contains(referenceIndex), !frames.isEmpty else { return [] }
+        guard let referenceImage = decodedCGImage(frames[referenceIndex]) else {
+            return frames.indices.map { $0 == referenceIndex ? selected : nil }
+        }
+
+        let referenceLandmarks = manualLandmarks(in: referenceImage)
+        let landmark = referenceLandmarks.closest(to: selected.center)
+        let side = referenceRegionSide(for: selected.zoom)
+        // Feature Print bazı Simulator/runtime kombinasyonlarında neural engine
+        // bağlamı kuramayabilir. Optional tutarak semantik landmark ve registration
+        // yollarının yine çalışmasına izin veriyoruz.
+        let referencePrint = regionalFeaturePrint(
+            image: referenceImage,
+            center: selected.center,
+            side: side
+        )
+
+        return frames.indices.map { index -> ManualAlignment? in
+            autoreleasepool {
+                guard index != referenceIndex else { return selected }
+                guard !Task.isCancelled, let targetImage = decodedCGImage(frames[index]) else { return nil }
+                // Referansta anlamlı bir landmark bulunduysa hedefte yalnız ilgili
+                // Vision modelini çalıştır. Yüzlerce karede hayvan + insan + yüz
+                // modellerini gereksiz yere üçlü çalıştırmayız.
+                let targetLandmarks = manualLandmarks(in: targetImage, preferred: landmark)
+
+                // Aynı anlamlı nokta mevcutsa görünüm/arka plan değişse bile doğrudan
+                // onu seçeriz. Kedinin burnu örneğinde ana başarı yolu budur.
+                if let landmark,
+                   let point = targetLandmarks.points[landmark] {
+                    return ManualAlignment(center: point, zoom: selected.zoom, rotation: selected.rotation)
+                }
+
+                let registeredPoint: CGPoint? = comparableTexture(referenceImage, targetImage)
+                    ? sceneTransform(
+                        targetData: frames[index],
+                        referenceData: frames[referenceIndex]
+                    ).flatMap {
+                        propagatedAnchor(
+                            FrameAnchor(center: selected.center, height: side, roll: 0),
+                            targetToReference: $0
+                        )?.center
+                    }
+                    : nil
+
+                let candidates = regionalCandidates(
+                    image: targetImage,
+                    registeredPoint: registeredPoint,
+                    semanticPoints: Array(targetLandmarks.points.values)
+                )
+                if let referencePrint,
+                   let matched = bestRegionalMatch(
+                       reference: referencePrint,
+                       target: targetImage,
+                       candidates: candidates,
+                       side: side
+                   ) {
+                    return ManualAlignment(center: matched, zoom: selected.zoom, rotation: selected.rotation)
+                }
+
+                // Görsel özellik baskısı kararsızsa yalnız Vision registration'ın güvenli
+                // sınırlar içinde doğruladığı noktayı kullan; aksi halde mevcut kareyi
+                // değiştirmemesi için nil döndür.
+                return registeredPoint.map {
+                    ManualAlignment(center: $0, zoom: selected.zoom, rotation: selected.rotation)
+                }
+            }
+        }
     }
 
     static func anchor(in imageData: Data, subject: AlignmentSubject = .auto) -> FrameAnchor? {
@@ -735,6 +835,237 @@ enum FrameAligner {
         let inBox = CGPoint(x: sum.x / count, y: sum.y / count)
         let imageBottomLeft = CGPoint(x: box.minX + inBox.x * box.width, y: box.minY + inBox.y * box.height)
         return CGPoint(x: imageBottomLeft.x, y: 1 - imageBottomLeft.y)
+    }
+
+    // MARK: - Manual semantic region tracking
+
+    private static func decodedCGImage(_ data: Data) -> CGImage? {
+        ImageDownsampler.image(from: data, maxPixelSize: 1280)?.cgImage
+    }
+
+    private static func manualLandmarks(
+        in image: CGImage,
+        preferred: ManualLandmark? = nil
+    ) -> LandmarkSet {
+        let animal = VNDetectAnimalBodyPoseRequest()
+        let human = VNDetectHumanBodyPoseRequest()
+        let face = VNDetectFaceLandmarksRequest()
+        let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
+        switch preferred {
+        case .animalNose, .animalLeftEye, .animalRightEye, .animalLeftEar, .animalRightEar:
+            try? handler.perform([animal])
+        case .human:
+            try? handler.perform([human])
+        case .faceNose, .faceLeftEye, .faceRightEye, .faceCenter:
+            try? handler.perform([face])
+        case nil:
+            try? handler.perform([animal, human, face])
+        }
+
+        var result = LandmarkSet()
+
+        if let observation = animal.results?.max(by: { $0.confidence < $1.confidence }) {
+            let animalJoints: [(ManualLandmark, VNAnimalBodyPoseObservation.JointName)] = [
+                (.animalNose, .nose),
+                (.animalLeftEye, .leftEye),
+                (.animalRightEye, .rightEye),
+                (.animalLeftEar, .leftEarTop),
+                (.animalRightEar, .rightEarTop)
+            ]
+            for (landmark, joint) in animalJoints {
+                if let point = try? observation.recognizedPoint(joint), point.confidence >= 0.2 {
+                    result.points[landmark] = CGPoint(x: point.location.x, y: 1 - point.location.y)
+                }
+            }
+        }
+
+        if let observation = human.results?.max(by: { $0.confidence < $1.confidence }) {
+            let humanJoints: [(String, VNHumanBodyPoseObservation.JointName)] = [
+                ("nose", .nose), ("leftEye", .leftEye), ("rightEye", .rightEye),
+                ("leftEar", .leftEar), ("rightEar", .rightEar), ("neck", .neck),
+                ("leftShoulder", .leftShoulder), ("rightShoulder", .rightShoulder),
+                ("leftElbow", .leftElbow), ("rightElbow", .rightElbow),
+                ("leftWrist", .leftWrist), ("rightWrist", .rightWrist),
+                ("root", .root), ("leftHip", .leftHip), ("rightHip", .rightHip),
+                ("leftKnee", .leftKnee), ("rightKnee", .rightKnee),
+                ("leftAnkle", .leftAnkle), ("rightAnkle", .rightAnkle)
+            ]
+            for (name, joint) in humanJoints {
+                if let point = try? observation.recognizedPoint(joint), point.confidence >= 0.2 {
+                    result.points[.human(name)] = CGPoint(x: point.location.x, y: 1 - point.location.y)
+                }
+            }
+        }
+
+        if let observation = face.results?.max(by: {
+            $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height
+        }) {
+            let box = observation.boundingBox
+            result.points[.faceCenter] = CGPoint(x: box.midX, y: 1 - box.midY)
+            if let point = eyeCenter(observation.landmarks?.nose, box: box) {
+                result.points[.faceNose] = point
+            }
+            if let point = eyeCenter(observation.landmarks?.leftEye, box: box) {
+                result.points[.faceLeftEye] = point
+            }
+            if let point = eyeCenter(observation.landmarks?.rightEye, box: box) {
+                result.points[.faceRightEye] = point
+            }
+        }
+        return result
+    }
+
+    private static func referenceRegionSide(for zoom: CGFloat) -> CGFloat {
+        // Büyük zoom'da kullanıcının seçtiği ayrıntı daha küçük bir alanı temsil eder.
+        min(max(0.22 / sqrt(max(zoom, 0.5)), 0.11), 0.28)
+    }
+
+    private static func regionalFeaturePrint(
+        image: CGImage,
+        center: CGPoint,
+        side: CGFloat
+    ) -> VNFeaturePrintObservation? {
+        guard let crop = squareCrop(image: image, center: center, normalizedSide: side) else { return nil }
+        return featurePrint(crop)
+    }
+
+    private static func squareCrop(
+        image: CGImage,
+        center: CGPoint,
+        normalizedSide: CGFloat
+    ) -> CGImage? {
+        let width = CGFloat(image.width)
+        let height = CGFloat(image.height)
+        let side = max(min(width, height) * normalizedSide, 48)
+        var rect = CGRect(
+            x: center.x * width - side / 2,
+            y: center.y * height - side / 2,
+            width: side,
+            height: side
+        )
+        rect.origin.x = min(max(rect.origin.x, 0), max(width - side, 0))
+        rect.origin.y = min(max(rect.origin.y, 0), max(height - side, 0))
+        rect.size.width = min(rect.width, width)
+        rect.size.height = min(rect.height, height)
+        guard rect.width >= 32, rect.height >= 32 else { return nil }
+        return image.cropping(to: rect.integral)
+    }
+
+    private static func regionalCandidates(
+        image: CGImage,
+        registeredPoint: CGPoint?,
+        semanticPoints: [CGPoint]
+    ) -> [CGPoint] {
+        var candidates = semanticPoints
+        candidates.append(contentsOf: saliencyCenters(in: image))
+
+        if let registeredPoint {
+            // Registration yalnız başlangıç tahminidir. Yerel 3x3 arama öznenin
+            // arka plandan bağımsız küçük hareketlerini de yakalar.
+            for y in [-0.12, 0.0, 0.12] {
+                for x in [-0.12, 0.0, 0.12] {
+                    candidates.append(clamped(CGPoint(
+                        x: registeredPoint.x + x,
+                        y: registeredPoint.y + y
+                    )))
+                }
+            }
+        } else {
+            // Sahne kaydı kurulamadığında sınırlı bir global arama yap. Aday sayısı
+            // kasıtlı olarak küçük tutulur; yüzlerce kareli projede bellek/CPU taşmaz.
+            for y in [0.18, 0.39, 0.61, 0.82] {
+                for x in [0.18, 0.39, 0.61, 0.82] {
+                    candidates.append(CGPoint(x: x, y: y))
+                }
+            }
+        }
+
+        var unique: [CGPoint] = []
+        for candidate in candidates.map(clamped) where !unique.contains(where: {
+            normalizedDistance($0, candidate) < 0.035
+        }) {
+            unique.append(candidate)
+        }
+        return unique
+    }
+
+    private static func saliencyCenters(in image: CGImage) -> [CGPoint] {
+        let request = VNGenerateAttentionBasedSaliencyImageRequest()
+        try? VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]).perform([request])
+        guard let observation = request.results?.first as? VNSaliencyImageObservation else { return [] }
+        return (observation.salientObjects ?? [])
+            .sorted { $0.confidence > $1.confidence }
+            .prefix(4)
+            .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
+    }
+
+    private static func bestRegionalMatch(
+        reference: VNFeaturePrintObservation,
+        target: CGImage,
+        candidates: [CGPoint],
+        side: CGFloat
+    ) -> CGPoint? {
+        let ranked: [(point: CGPoint, distance: Float)] = candidates.compactMap { point in
+            guard
+                let print = regionalFeaturePrint(image: target, center: point, side: side),
+                let distance = featureDistance(reference, print)
+            else { return nil }
+            return (point, distance)
+        }
+        .sorted { $0.distance < $1.distance }
+
+        guard let best = ranked.first else { return nil }
+        let margin = ranked.dropFirst().first.map { $0.distance - best.distance } ?? .greatestFiniteMagnitude
+        // Mutlak eşik yanlış nesneyi; ayrım eşiği birbirine benzeyen iki adaydan
+        // rastgele birini seçmeyi önler. Güven yoksa caller registration'a döner.
+        guard best.distance <= 0.48 || (best.distance <= 0.68 && margin >= 0.08) else { return nil }
+        return best.point
+    }
+
+    private static func clamped(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: min(max(point.x, 0.04), 0.96), y: min(max(point.y, 0.04), 0.96))
+    }
+
+    private static func normalizedDistance(_ lhs: CGPoint, _ rhs: CGPoint) -> CGFloat {
+        hypot(lhs.x - rhs.x, lhs.y - rhs.y)
+    }
+
+    /// Registration düşük dokulu, ilişkisiz bir kare için bazen identity döndürebilir.
+    /// Bu metrik eşleşme yapmaz; yalnız tamamen boş/blur bir hedefi dokulu bir kaynakla
+    /// "başarılı" saymayı engelleyen ucuz bir güvenlik kapısıdır.
+    private static func comparableTexture(_ lhs: CGImage, _ rhs: CGImage) -> Bool {
+        let a = textureEnergy(lhs)
+        let b = textureEnergy(rhs)
+        let high = max(a, b)
+        guard high > 0.01 else { return true }
+        return min(a, b) / high >= 0.22
+    }
+
+    private static func textureEnergy(_ image: CGImage) -> CGFloat {
+        let side = 32
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        guard
+            let context = CGContext(
+                data: &pixels,
+                width: side,
+                height: side,
+                bitsPerComponent: 8,
+                bytesPerRow: side,
+                space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )
+        else { return 0 }
+        context.interpolationQuality = .low
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var difference = 0
+        for y in 0..<side {
+            for x in 0..<side {
+                let value = Int(pixels[y * side + x])
+                if x > 0 { difference += abs(value - Int(pixels[y * side + x - 1])) }
+                if y > 0 { difference += abs(value - Int(pixels[(y - 1) * side + x])) }
+            }
+        }
+        return CGFloat(difference) / CGFloat(side * side * 2 * 255)
     }
 
     private static func cgOrientation(from orientation: UIImage.Orientation) -> CGImagePropertyOrientation {

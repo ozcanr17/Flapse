@@ -12,10 +12,28 @@ final class AuthService {
         static let name = "auth.name"
     }
 
+    @ObservationIgnored
+    nonisolated(unsafe) private var credentialRevocationObserver: NSObjectProtocol?
+
     init() {
         userID = Self.loadAndMigrate(Key.userID)
         email = Self.loadAndMigrate(Key.email)
         displayName = Self.loadAndMigrate(Key.name)
+
+        credentialRevocationObserver = NotificationCenter.default.addObserver(
+            forName: ASAuthorizationAppleIDProvider.credentialRevokedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.signOut() }
+        }
+        validateCredentialState()
+    }
+
+    deinit {
+        if let credentialRevocationObserver {
+            NotificationCenter.default.removeObserver(credentialRevocationObserver)
+        }
     }
 
     private(set) var userID: String?
@@ -67,7 +85,23 @@ final class AuthService {
     }
 
     func deleteAccountData() {
+        // Flapse'ın geliştirici sunucusunda bir kullanıcı hesabı bulunmaz. Apple'ın
+        // verdiği isteğe bağlı giriş kimliği yalnız bu cihazdaki Keychain'de tutulur;
+        // dolayısıyla yerel kaydı silmek uygulamanın sahip olduğu hesap verisinin
+        // tamamını kaldırır. Projeler kullanıcının ayrı, private iCloud deposundadır.
         signOut()
+    }
+
+    /// Kullanıcı Apple Account ayarlarından Flapse yetkisini kaldırırsa eski
+    /// Keychain kaydını oturum gibi göstermeyelim. Bu kontrol, Apple'ın istemci
+    /// tarafı Sign in with Apple iptal akışı için önerdiği iki mekanizmayı tamamlar:
+    /// credential state sorgusu + credentialRevokedNotification gözlemi.
+    private func validateCredentialState() {
+        guard let userID else { return }
+        ASAuthorizationAppleIDProvider().getCredentialState(forUserID: userID) { [weak self] state, _ in
+            guard state == .revoked || state == .notFound else { return }
+            Task { @MainActor in self?.signOut() }
+        }
     }
 
     private static func loadAndMigrate(_ key: String) -> String? {

@@ -1,9 +1,9 @@
 import SwiftUI
 import AuthenticationServices
 
-/// Proje oluşturmadan önce zorunlu Apple ile giriş. Girişten sonra projeler hesapla
-/// eşleşir; Pro kullanıcıda iCloud yedekleme otomatik açılır ve projeler her cihazda
-/// geri gelir.
+/// Proje oluşturma sırasında sunulan isteğe bağlı Apple ile giriş. Sign in with
+/// Apple ile cihazın iCloud hesabı farklı sistemlerdir; kullanıcı giriş yapmadan da
+/// devam edebilir. Pro kullanıcı giriş yaparsa iCloud yedekleme tercihi ayrıca açılır.
 struct SignInGateSheet: View {
 
     let onSignedIn: () -> Void
@@ -26,11 +26,11 @@ struct SignInGateSheet: View {
                     .font(.system(size: 36))
                     .foregroundStyle(theme.accent)
             }
-            Text("Proje oluşturmak için giriş yap")
+            Text("Apple ile giriş")
                 .font(Theme.headline(22))
                 .foregroundStyle(theme.ink)
                 .multilineTextAlignment(.center)
-            Text("Projelerin hesabınla eşleşir; iCloud yedekleme açıkken başka bir cihazda da geri gelir.")
+            Text("Apple ile giriş ve iCloud hesabı ayrıdır. Eşitleme için bu cihazın Ayarlar uygulamasında aynı iCloud hesabı açık olmalı.")
                 .font(Theme.body(15))
                 .foregroundStyle(theme.inkMuted)
                 .multilineTextAlignment(.center)

@@ -15,6 +15,8 @@ Son doğrulama: **2026-08-11**. "Doğrulandı" yazan maddeler bu tarihte gerçek
 - [x] `ITSAppUsesNonExemptEncryption = NO` (export-compliance sorusunu atlar)
 - [x] Tüm izin metinleri mevcut ve 20 dile çevrili (`InfoPlist.xcstrings`)
 - [x] Üçüncü taraf bağımlılık yok, analytics yok
+- [x] Sign in with Apple ile iCloud hesabı UI/metadata'da ayrı anlatılıyor; Apple
+      credential iptal edilirse yerel Keychain oturumu temizleniyor.
 - [x] Kullanıcıya görünen dizeler 20 dilde; biçim/oran anahtarları çevrilmez olarak
       işaretli. Güvenlik denetiminde kaldırılan gizli geliştirici metinleri Release
       kaynaklarında bulunmuyor.

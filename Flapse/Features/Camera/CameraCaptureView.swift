@@ -142,6 +142,10 @@ private struct CameraSessionView: View {
 
                     if !hasFailed {
                         AlignmentGuideOverlay()
+                            .aspectRatio(viewModel.aspectRatio.value, contentMode: .fit)
+                            .padding(.bottom, 30)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
                     }
 
                 }
@@ -678,21 +682,27 @@ private struct CameraSessionView: View {
 
 private struct AlignmentGuideOverlay: View {
     var body: some View {
-        ThirdsGridShape()
-            .stroke(.white.opacity(0.28), lineWidth: 1)
+        CenterReferenceShape()
+            .stroke(
+                .white.opacity(0.82),
+                style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+            )
         .allowsHitTesting(false)
     }
 }
 
-private struct ThirdsGridShape: Shape {
+/// Timelapse çekimlerinde öznenin aynı noktasını her gün merkeze getirmek için
+/// sade bir referans. Tam ekran grid, küçük nesneyi görsel olarak bastırdığı için
+/// yalnız Apple Kamera seviyesinde hafif bir merkez artısı gösterilir.
+private struct CenterReferenceShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        for fraction in [1.0 / 3.0, 2.0 / 3.0] {
-            path.move(to: CGPoint(x: rect.width * fraction, y: 0))
-            path.addLine(to: CGPoint(x: rect.width * fraction, y: rect.height))
-            path.move(to: CGPoint(x: 0, y: rect.height * fraction))
-            path.addLine(to: CGPoint(x: rect.width, y: rect.height * fraction))
-        }
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let arm: CGFloat = 12
+        path.move(to: CGPoint(x: center.x - arm, y: center.y))
+        path.addLine(to: CGPoint(x: center.x + arm, y: center.y))
+        path.move(to: CGPoint(x: center.x, y: center.y - arm))
+        path.addLine(to: CGPoint(x: center.x, y: center.y + arm))
         return path
     }
 }

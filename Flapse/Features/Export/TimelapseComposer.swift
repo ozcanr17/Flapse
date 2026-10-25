@@ -168,7 +168,7 @@ enum TimelapseTransition: String, CaseIterable, Identifiable {
 
 /// Manuel hizalama: kullanıcının seçtiği normalize (0…1) özne noktası tüm karelerde
 /// tuvalin ortasına getirilir; `zoom` yakınlaştırma çarpanıdır.
-struct ManualAlignment: Equatable {
+struct ManualAlignment: Equatable, Sendable {
     var center: CGPoint
     var zoom: CGFloat
     var rotation: Double = 0
