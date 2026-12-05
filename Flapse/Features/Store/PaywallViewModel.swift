@@ -52,7 +52,9 @@ final class PaywallViewModel {
 
     /// Satın alma. Başarılıysa true döner (görünüm kapanır); değilse errorMessage dolabilir.
     func purchase(_ package: StorePackage) async -> Bool {
+        guard !isPurchasing else { return false }
         isPurchasing = true
+        errorMessage = nil
         defer { isPurchasing = false }
         do {
             return try await store.purchase(package)
@@ -63,11 +65,17 @@ final class PaywallViewModel {
     }
 
     func restore() async {
+        guard !isPurchasing else { return }
         isPurchasing = true
+        errorMessage = nil
         defer { isPurchasing = false }
-        await store.restore()
-        if !store.isPro {
-            errorMessage = String(localized: "Geri yüklenecek bir abonelik bulunamadı.", bundle: .appLanguage)
+        do {
+            try await store.restore()
+            if !store.isPro {
+                errorMessage = String(localized: "Geri yüklenecek bir abonelik bulunamadı.", bundle: .appLanguage)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

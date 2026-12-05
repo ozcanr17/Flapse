@@ -28,6 +28,8 @@ struct SettingsView: View {
 
     @State private var auth = AuthService()
     @State private var showPaywall = false
+    @State private var isRestoringPurchases = false
+    @State private var purchaseRestoreMessage: String?
     @State private var showFeedback = false
     @State private var cloudAccountAvailable: Bool?
     @State private var showWelcome = false
@@ -79,10 +81,30 @@ struct SettingsView: View {
                     }
                 }
                 Button("Satın alımları geri yükle") {
-                    Task { await store.restore() }
+                    guard !isRestoringPurchases else { return }
+                    isRestoringPurchases = true
+                    Task {
+                        defer { isRestoringPurchases = false }
+                        do {
+                            try await store.restore()
+                            purchaseRestoreMessage = store.entitlementActive
+                                ? String(localized: "Flapse Pro aktif", bundle: .appLanguage)
+                                : String(localized: "Geri yüklenecek bir abonelik bulunamadı.", bundle: .appLanguage)
+                        } catch {
+                            purchaseRestoreMessage = error.localizedDescription
+                        }
+                    }
                 }
                 .font(.callout)
                 .foregroundStyle(theme.secondary)
+                .disabled(isRestoringPurchases)
+                if isRestoringPurchases {
+                    ProgressView()
+                } else if let purchaseRestoreMessage {
+                    Text(purchaseRestoreMessage)
+                        .font(.footnote)
+                        .foregroundStyle(theme.inkMuted)
+                }
             }
 
             Section {

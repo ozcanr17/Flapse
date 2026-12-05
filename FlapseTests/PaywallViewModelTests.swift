@@ -14,6 +14,7 @@ final class PaywallViewModelTests: XCTestCase {
         var purchaseSucceeds = true
         var purchaseError: Error?
         var restoreMakesPro = false
+        var restoreError: Error?
 
         private(set) var purchasedIds: [String] = []
         private(set) var didRestore = false
@@ -32,8 +33,9 @@ final class PaywallViewModelTests: XCTestCase {
             return purchaseSucceeds
         }
 
-        func restore() async {
+        func restore() async throws {
             didRestore = true
+            if let restoreError { throw restoreError }
             isPro = restoreMakesPro
         }
     }
@@ -93,5 +95,15 @@ final class PaywallViewModelTests: XCTestCase {
 
         XCTAssertTrue(vm.isPro)
         XCTAssertNil(vm.errorMessage)
+    }
+
+    func testRestoreSyncErrorIsNotReportedAsMissingSubscription() async {
+        let store = FakeStore()
+        let error = URLError(.notConnectedToInternet)
+        store.restoreError = error
+        let vm = PaywallViewModel(store: store)
+        await vm.restore()
+        XCTAssertEqual(vm.errorMessage, error.localizedDescription)
+        XCTAssertFalse(vm.isPurchasing)
     }
 }

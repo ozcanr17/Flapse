@@ -8,7 +8,7 @@ protocol StoreServiceProtocol: AnyObject {
     var isPro: Bool { get }
     func loadProducts() async
     func purchase(_ package: StorePackage) async throws -> Bool
-    func restore() async
+    func restore() async throws
 }
 
 /// StoreKit 2 tabanlı gerçek mağaza servisi. Baştan sona async/await.
@@ -107,10 +107,10 @@ final class StoreService: StoreServiceProtocol {
         }
     }
 
-    func restore() async {
+    func restore() async throws {
         // StoreKit 2 yetkileri çoğunlukla kendiliğinden eşitler; "Geri Yükle" düğmesi
         // esasen bir senkron tetikler.
-        try? await AppStore.sync()
+        try await AppStore.sync()
         await refreshEntitlements()
     }
 
