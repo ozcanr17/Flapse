@@ -55,6 +55,57 @@ final class TimelapseComposerTests: XCTestCase {
         XCTAssertNotNil(posterData.flatMap(UIImage.init(data:)))
     }
 
+    func testMuxWritesAudibleFadesIntoExportedSamples() async throws {
+        let video = try await TimelapseComposer().makeVideo(
+            from: (0..<8).map(frame),
+            settings: TimelapseExportSettings(renderSize: CGSize(width: 240, height: 320), framesPerSecond: 8, includesWatermark: false),
+            onProgress: { _ in }
+        )
+        let tone = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).caf")
+        defer {
+            try? FileManager.default.removeItem(at: video)
+            try? FileManager.default.removeItem(at: tone)
+        }
+        let rate = 44_100.0
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
+        let samples = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate * 5)))
+        samples.frameLength = samples.frameCapacity
+        let channel = try XCTUnwrap(samples.floatChannelData)[0]
+        for index in 0..<Int(samples.frameLength) {
+            channel[index] = Float(sin(2 * .pi * 440 * Double(index) / rate)) * 0.25
+        }
+        do {
+            let file = try AVAudioFile(forWriting: tone, settings: format.settings)
+            try file.write(from: samples)
+        }
+
+        let output = try await SoundtrackMuxer.mux(videoURL: video, audioURL: tone)
+        defer { try? FileManager.default.removeItem(at: output) }
+        let asset = AVURLAsset(url: output)
+        let duration = try await asset.load(.duration).seconds
+        let exportedVideoTracks = try await asset.loadTracks(withMediaType: .video)
+        let exportedVideo = try XCTUnwrap(exportedVideoTracks.first)
+        let size = try await exportedVideo.load(.naturalSize)
+        XCTAssertEqual(size, CGSize(width: 240, height: 320))
+        XCTAssertEqual(duration, 4, accuracy: 0.4)
+        let audio = try AVAudioFile(forReading: output)
+        let middle = try rms(audio, at: duration / 2)
+        XCTAssertGreaterThan(middle, 0.1)
+        XCTAssertLessThan(try rms(audio, at: 0.05), middle * 0.35)
+        XCTAssertLessThan(try rms(audio, at: duration - 0.15), middle * 0.35)
+    }
+
+    private func rms(_ file: AVAudioFile, at seconds: Double) throws -> Float {
+        let rate = file.processingFormat.sampleRate
+        file.framePosition = AVAudioFramePosition(seconds * rate)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(rate * 0.1)))
+        try file.read(into: buffer)
+        let count = Int(buffer.frameLength)
+        XCTAssertGreaterThan(count, 0)
+        let values = try XCTUnwrap(buffer.floatChannelData)[0]
+        return sqrt((0..<count).reduce(Float(0)) { $0 + values[$1] * values[$1] } / Float(max(1, count)))
+    }
+
     func test_yumusakGecis_yuksekCozunurlukte_videoUretir() async throws {
         let frames = (0..<8).map(frame)
         let settings = TimelapseExportSettings(

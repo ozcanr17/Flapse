@@ -414,6 +414,28 @@ enum AudioBeatAnalyzer {
 /// kırpılır, son 1.2 saniyede yumuşakça kısılır.
 enum SoundtrackMuxer {
 
+    static func normalizedStart(_ offset: Double, duration: Double) -> Double {
+        max(0, min(offset, max(0, duration - 0.1)))
+    }
+
+    static func fillAudio(
+        _ destination: AVMutableCompositionTrack, from track: AVAssetTrack,
+        audioDuration: CMTime, until duration: CMTime, startOffset: Double
+    ) throws {
+        let offset = normalizedStart(startOffset, duration: audioDuration.seconds)
+        var sourcePosition = CMTime(seconds: offset, preferredTimescale: audioDuration.timescale)
+        var cursor = CMTime.zero
+        while cursor < duration {
+            let chunk = min(duration - cursor, audioDuration - sourcePosition)
+            guard chunk > .zero else { break }
+            try destination.insertTimeRange(
+                CMTimeRange(start: sourcePosition, duration: chunk), of: track, at: cursor
+            )
+            cursor = cursor + chunk
+            sourcePosition = .zero
+        }
+    }
+
     static func fadeDuration(for videoDuration: Double) -> Double {
         min(1.2, max(0, videoDuration / 2))
     }
@@ -426,32 +448,23 @@ enum SoundtrackMuxer {
         let videoAsset = AVURLAsset(url: videoURL)
         let audioAsset = AVURLAsset(url: audioURL)
 
-        let composition = AVMutableComposition()
+        let audioComposition = AVMutableComposition()
         guard
             let videoTrack = try await videoAsset.loadTracks(withMediaType: .video).first,
             let audioTrack = try await audioAsset.loadTracks(withMediaType: .audio).first,
-            let compVideo = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-            let compAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            let compAudio = audioComposition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { throw TimelapseComposerError.writerFailed }
 
         let videoDuration = try await videoAsset.load(.duration)
         let audioDuration = try await audioAsset.load(.duration)
-        try compVideo.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: videoTrack, at: .zero)
+        guard videoDuration.seconds.isFinite, videoDuration > .zero,
+              audioDuration.seconds.isFinite, audioDuration > .zero else {
+            throw TimelapseComposerError.writerFailed
+        }
 
         // Kullanıcı bir başlangıç noktası seçtiyse ilk tur oradan başlar; parça
         // sonuna ulaşınca sonraki turlar parçanın gerçek başından normal şekilde devam eder.
-        let clampedOffset = max(0, min(startOffset, max(0, audioDuration.seconds - 0.1)))
-        var sourcePosition = CMTime(seconds: clampedOffset, preferredTimescale: audioDuration.timescale)
-        var cursor = CMTime.zero
-        while cursor < videoDuration {
-            let remainingVideo = videoDuration - cursor
-            let remainingSource = audioDuration - sourcePosition
-            let chunk = min(remainingVideo, remainingSource)
-            guard chunk > .zero else { break }
-            try compAudio.insertTimeRange(CMTimeRange(start: sourcePosition, duration: chunk), of: audioTrack, at: cursor)
-            cursor = cursor + chunk
-            sourcePosition = .zero
-        }
+        try fillAudio(compAudio, from: audioTrack, audioDuration: audioDuration, until: videoDuration, startOffset: startOffset)
 
         let mix = AVMutableAudioMix()
         let parameters = AVMutableAudioMixInputParameters(track: compAudio)
@@ -472,16 +485,38 @@ enum SoundtrackMuxer {
             .appendingPathComponent("timelapse-audio-\(UUID().uuidString)")
             .appendingPathExtension("mp4")
 
-        guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough)
-        else { throw TimelapseComposerError.writerFailed }
-        export.outputURL = outputURL
-        export.outputFileType = .mp4
-        export.audioMix = mix
+        let mixedURL = outputURL.deletingPathExtension().appendingPathExtension("m4a")
+        defer { try? FileManager.default.removeItem(at: mixedURL) }
         do {
+            // Passthrough does not render volume ramps. Bake only the audio so
+            // muxing can preserve the compressed video and its resolution.
+            guard let audioExport = AVAssetExportSession(asset: audioComposition, presetName: AVAssetExportPresetAppleM4A)
+            else { throw TimelapseComposerError.writerFailed }
+            audioExport.audioMix = mix
+            try await audioExport.export(to: mixedURL, as: .m4a)
+            try Task.checkCancellation()
+
+            let mixedAsset = AVURLAsset(url: mixedURL)
+            let composition = AVMutableComposition()
+            guard let mixedTrack = try await mixedAsset.loadTracks(withMediaType: .audio).first,
+                  let outVideo = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+                  let outAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            else { throw TimelapseComposerError.writerFailed }
+            try outVideo.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: videoTrack, at: .zero)
+            outVideo.preferredTransform = try await videoTrack.load(.preferredTransform)
+            let mixedRange = try await mixedTrack.load(.timeRange)
+            try outAudio.insertTimeRange(
+                CMTimeRange(start: mixedRange.start, duration: min(mixedRange.duration, videoDuration)),
+                of: mixedTrack, at: .zero
+            )
+            guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough)
+            else { throw TimelapseComposerError.writerFailed }
             try await export.export(to: outputURL, as: .mp4)
         } catch {
             try? FileManager.default.removeItem(at: outputURL)
+            try Task.checkCancellation()
             guard allowRetry, let fallback = await SoundtrackTranscoder.transcode(audioURL) else { throw error }
+            defer { try? FileManager.default.removeItem(at: fallback) }
             return try await mux(videoURL: videoURL, audioURL: fallback, startOffset: startOffset, allowRetry: false)
         }
         try? FileManager.default.removeItem(at: videoURL)
