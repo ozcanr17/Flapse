@@ -46,6 +46,7 @@ struct RecentlyDeletedView: View {
     @State private var pendingPhotoEraseID: UUID?
     @State private var pendingPhotoGroupEraseID: UUID?
     @State private var pendingTimelapseEraseID: UUID?
+    @State private var timelapseEraseError: String?
 
     private var deletedItems: [DeletedItem] {
         projects
@@ -209,6 +210,14 @@ struct RecentlyDeletedView: View {
         ) {
             Button("Kalıcı Olarak Sil", role: .destructive) { confirmTimelapseErase() }
             Button("Vazgeç", role: .cancel) { pendingTimelapseEraseID = nil }
+        }
+        .alert("Hata", isPresented: Binding(
+            get: { timelapseEraseError != nil },
+            set: { if !$0 { timelapseEraseError = nil } }
+        )) {
+            Button("Tamam") { timelapseEraseError = nil }
+        } message: {
+            Text(timelapseEraseError ?? "")
         }
     }
 
@@ -410,7 +419,8 @@ struct RecentlyDeletedView: View {
         guard let id = pendingTimelapseEraseID else { return }
         pendingTimelapseEraseID = nil
         guard let item = deletedTimelapses.first(where: { $0.id == id }) else { return }
-        TimelapseLibrary.delete(item, context: modelContext)
+        do { try TimelapseLibrary.delete(item, context: modelContext) }
+        catch { timelapseEraseError = error.localizedDescription }
     }
 
     private func row(_ item: DeletedItem) -> some View {

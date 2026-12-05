@@ -5,6 +5,7 @@ import SwiftData
 import UIKit
 
 enum TimelapseLibrary {
+    @MainActor private static var pendingFileNames: Set<String> = []
 
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -16,6 +17,8 @@ enum TimelapseLibrary {
     @MainActor
     static func save(videoURL: URL, title: String, context: ModelContext) async throws -> SavedTimelapse {
         let fileName = "\(UUID().uuidString).mp4"
+        pendingFileNames.insert(fileName)
+        defer { pendingFileNames.remove(fileName) }
         let destination = try await Task.detached(priority: .utility) {
             let destination = directory.appendingPathComponent(fileName)
             try FileManager.default.copyItem(at: videoURL, to: destination)
@@ -31,6 +34,7 @@ enum TimelapseLibrary {
         do {
             try context.save()
         } catch {
+            context.delete(item)
             await Task.detached(priority: .utility) {
                 try? FileManager.default.removeItem(at: destination)
             }.value
@@ -82,10 +86,13 @@ enum TimelapseLibrary {
     }
 
     @MainActor
-    static func delete(_ item: SavedTimelapse, context: ModelContext) {
-        try? FileManager.default.removeItem(at: item.fileURL)
+    static func delete(_ item: SavedTimelapse, context: ModelContext) throws {
+        let videoURL = item.fileURL
         context.delete(item)
-        try? context.save()
+        try context.save()
+        if FileManager.default.fileExists(atPath: videoURL.path) {
+            try FileManager.default.removeItem(at: videoURL)
+        }
     }
 
     @MainActor
@@ -96,7 +103,9 @@ enum TimelapseLibrary {
         )
         guard let deleted = try? context.fetch(descriptor) else { return }
         for item in deleted where (item.deletedAt ?? now) < cutoff {
-            delete(item, context: context)
+            // A failed database save must not be followed by any orphan deletion.
+            do { try delete(item, context: context) }
+            catch { return }
         }
         removeOrphanFiles(context: context)
     }
@@ -106,7 +115,7 @@ enum TimelapseLibrary {
         guard let all = try? context.fetch(FetchDescriptor<SavedTimelapse>()) else { return }
         let referenced = Set(all.map(\.fileName))
         let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        for file in files where !referenced.contains(file) {
+        for file in files where !referenced.contains(file) && !pendingFileNames.contains(file) {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
         }
     }

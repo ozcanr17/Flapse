@@ -5,6 +5,7 @@ import WidgetKit
 
 enum WidgetStateWriter {
     static let suiteName = "group.rozcan.Flapse"
+    @MainActor private static var revision: UInt64 = 0
 
     @MainActor
     static func update(projects: [Project]) {
@@ -47,8 +48,10 @@ enum WidgetStateWriter {
             .prefix(4)
             .map { WidgetCover(title: $0.project.title, data: $0.entry?.imageData) }
 
+        revision += 1
+        let snapshotRevision = revision
         Task {
-            await WidgetThumbnailWriter.shared.write(covers: covers)
+            await WidgetThumbnailWriter.shared.write(covers: covers, revision: snapshotRevision)
         }
     }
 
@@ -65,8 +68,18 @@ private struct WidgetCover: Sendable {
 
 private actor WidgetThumbnailWriter {
     static let shared = WidgetThumbnailWriter()
+    private var currentRevision: UInt64 = 0
 
-    func write(covers: [WidgetCover]) async {
+    func write(covers: [WidgetCover], revision: UInt64) async {
+        guard revision > currentRevision else { return }
+        currentRevision = revision
+        var thumbnails: [Data?] = []
+        for cover in covers {
+            let image = await ImageDownsampler.image(from: cover.data, maxPixelSize: 480)
+            guard revision == currentRevision else { return }
+            thumbnails.append(image.flatMap { ImageDownsampler.opaqueJPEGData(from: $0, compressionQuality: 0.76) })
+        }
+
         guard let defaults = UserDefaults(suiteName: WidgetStateWriter.suiteName) else { return }
         guard let directory = WidgetStateWriter.containerURL else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -75,13 +88,10 @@ private actor WidgetThumbnailWriter {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
 
-        var titles: [String] = []
-        for (index, cover) in covers.enumerated() {
-            titles.append(cover.title)
+        for (index, thumbnail) in thumbnails.enumerated() {
             let url = directory.appendingPathComponent("project-\(index).jpg")
-            if let image = await ImageDownsampler.image(from: cover.data, maxPixelSize: 480),
-               let jpeg = ImageDownsampler.opaqueJPEGData(from: image, compressionQuality: 0.76) {
-                try? jpeg.write(to: url, options: .atomic)
+            if let thumbnail {
+                try? thumbnail.write(to: url, options: .atomic)
             } else {
                 try? FileManager.default.removeItem(at: url)
             }
@@ -89,7 +99,7 @@ private actor WidgetThumbnailWriter {
         for index in covers.count..<4 {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent("project-\(index).jpg"))
         }
-        defaults.set(titles, forKey: "widget.projectTitles")
+        defaults.set(covers.map(\.title), forKey: "widget.projectTitles")
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

@@ -26,13 +26,13 @@ final class ReminderScheduler {
     }
 
     func sync(projects: [Project]) {
-        schedulingTask?.cancel()
+        let previous = schedulingTask
+        previous?.cancel()
         let center = UNUserNotificationCenter.current()
-        center.removeAllPendingNotificationRequests()
 
-        guard UserDefaults.standard.bool(forKey: Self.enabledKey) else { return }
+        let enabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
         let hour = UserDefaults.standard.object(forKey: Self.hourKey) as? Int ?? 19
-        let snapshots = projects.compactMap { project -> ProjectSnapshot? in
+        let snapshots = (enabled ? projects : []).compactMap { project -> ProjectSnapshot? in
             guard !project.isDeleted, project.deletedAt == nil, !project.isHidden else { return nil }
             var last: Entry?
             var count = 0
@@ -55,6 +55,9 @@ final class ReminderScheduler {
         }
 
         schedulingTask = Task.detached(priority: .utility) {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            center.removeAllPendingNotificationRequests()
             for project in snapshots {
                 guard !Task.isCancelled else { return }
                 guard let date = ReminderPlanner.nextReminderDate(
@@ -81,6 +84,7 @@ final class ReminderScheduler {
                     content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 )
+                guard !Task.isCancelled else { return }
                 try? await center.add(request)
             }
         }
