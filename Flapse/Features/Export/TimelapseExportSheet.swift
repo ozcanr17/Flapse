@@ -7,13 +7,13 @@ import StoreKit
 struct TimelapseExportSheet: View {
 
     let project: Project
-    private let viewModel: TimelapseExportViewModel
+    @State private var viewModel: TimelapseExportViewModel
 
     @MainActor
     init(project: Project) {
         self.project = project
         let viewModel = TimelapseRenderService.shared.viewModel(for: project)
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
         let smartOn = UserDefaults.standard.object(
             forKey: PremiumFeature.smartAlignmentPreferenceKey
         ) as? Bool ?? true

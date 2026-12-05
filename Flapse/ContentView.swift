@@ -33,6 +33,7 @@ struct ContentView: View {
         ZStack {
             if isDataReady {
                 MainTabView()
+                    .accessibilityHidden(isShowingSplash && hasSeenWelcome)
             } else {
                 themeConfiguration.palette.canvas.ignoresSafeArea()
             }
