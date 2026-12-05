@@ -1,5 +1,9 @@
 # HANDOFF — Flapse iOS App
 
+**2026-12-05 qualification update:** start with [QA/HANDOFF.md](QA/HANDOFF.md) and
+[QA release currently evaluated](QA/reports/FINAL_RELEASE_REPORT.md). The dated
+August build/signing evidence below does not certify the current candidate.
+
 Last updated: **2026-08-05 — App Store RC audit and export repair**.
 Written for a completely new session with no prior context.
 

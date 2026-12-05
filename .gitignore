@@ -22,3 +22,8 @@ fastlane/screenshots/**/*.png
 
 # Xcode results
 *.xcresult
+
+# Local QA media, simulator evidence and raw profiling traces
+/QA/test_assets/generated/
+/QA/test_outputs/
+/QA/screenshots/

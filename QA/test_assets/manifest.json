@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "scenes": [
+    {"id":"plant_growth","target":30,"uniquePrepared":9,"type":"generated","source":"generated/plant-contact.png","usage":"internal QA only"},
+    {"id":"room_renovation","target":60,"uniquePrepared":9,"type":"generated","source":"generated/room-contact.png","usage":"internal QA only"},
+    {"id":"room_wide","target":9,"uniquePrepared":9,"type":"center crops of room_renovation, later EXIF fixture dates","source":"generated/room-contact.png","usage":"internal QA only"},
+    {"id":"stress365","target":365,"uniquePrepared":9,"files":365,"type":"synthetic repetition with per-file EXIF dates","source":"generated/room-contact.png","usage":"load testing only"},
+    {"id":"daily_portrait","target":365,"uniquePrepared":0},
+    {"id":"fitness_progress","target":90,"uniquePrepared":0},
+    {"id":"drawing_progress","target":15,"uniquePrepared":0},
+    {"id":"seasonal_landscape","target":12,"uniquePrepared":0},
+    {"id":"construction_progress","target":100,"uniquePrepared":0},
+    {"id":"sunset_collection","target":30,"uniquePrepared":0},
+    {"id":"desk_transformation","target":20,"uniquePrepared":0}
+  ]
+}
