@@ -69,7 +69,8 @@ final class PhotoLibraryImporter: PhotoLibraryImporting {
                 guard let data = await source.load() else { continue }
                 let date = assetMeta?.date ?? Self.exifDate(from: data)
                 let location = assetMeta?.location ?? Self.exifLocation(from: data)
-                loaded.append((identifier, source.selectionIndex, .photo(data), date, location))
+                guard let downsampled = await downsample(data, maxPixelSize: maxPixelSize) else { continue }
+                loaded.append((identifier, source.selectionIndex, .photo(downsampled), date, location))
             }
             progress(Double(offset + 1) / Double(sources.count) * 0.5)
         }
@@ -87,8 +88,7 @@ final class PhotoLibraryImporter: PhotoLibraryImporting {
             let entry: Entry
             switch source.media {
             case .photo(let data):
-                guard let downsampled = await downsample(data, maxPixelSize: maxPixelSize) else { continue }
-                entry = Entry(capturedAt: item.date, imageData: downsampled, sourceAssetIdentifier: item.assetIdentifier)
+                entry = Entry(capturedAt: item.date, imageData: data, sourceAssetIdentifier: item.assetIdentifier)
             case .video(let fileName, let duration, let poster):
                 entry = Entry(
                     capturedAt: item.date,
@@ -162,11 +162,21 @@ final class PhotoLibraryImporter: PhotoLibraryImporting {
 
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
         let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
-        let raw = (exif?[kCGImagePropertyExifDateTimeOriginal] as? String)
-            ?? (exif?[kCGImagePropertyExifDateTimeDigitized] as? String)
-            ?? (tiff?[kCGImagePropertyTIFFDateTime] as? String)
-        guard let raw else { return nil }
-        return exifFormatter.date(from: raw)
+        let candidates = [
+            (exif?[kCGImagePropertyExifDateTimeOriginal], exif?[kCGImagePropertyExifOffsetTimeOriginal]),
+            (exif?[kCGImagePropertyExifDateTimeDigitized], exif?[kCGImagePropertyExifOffsetTimeDigitized]),
+            (tiff?[kCGImagePropertyTIFFDateTime], exif?[kCGImagePropertyExifOffsetTime])
+        ]
+        for (timestamp, offset) in candidates {
+            guard let raw = timestamp as? String else { continue }
+            if let offset = offset as? String,
+               let date = exifOffsetFormatter.date(from: raw + " " + offset) {
+                return date
+            }
+            exifFormatter.timeZone = .current
+            if let date = exifFormatter.date(from: raw) { return date }
+        }
+        return nil
     }
 
     private static let exifFormatter: DateFormatter = {
@@ -174,6 +184,13 @@ final class PhotoLibraryImporter: PhotoLibraryImporting {
         formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
+        return formatter
+    }()
+
+    private static let exifOffsetFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss XXXXX"
         return formatter
     }()
 }
