@@ -699,12 +699,57 @@ struct ProjectDetailView: View {
     }
 
     private var heroCard: some View {
-        ZStack(alignment: .bottomLeading) {
+        Color.clear
+            .frame(height: 340)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                heroArtwork
+                    .accessibilityHidden(true)
+            }
+            .overlay(alignment: .bottomLeading) {
+                heroTitle
+            }
+            .overlay(alignment: .topLeading) {
+                Label(project.category.displayName, systemImage: Theme.icon(for: project.category))
+                    .font(Theme.caption(12))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .liquidGlassBarCapsule()
+                    .padding(16)
+            }
+            .overlay(alignment: .topTrailing) {
+                if isCaptureDue {
+                    Text("Bugün")
+                        .font(Theme.caption(12))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(.white, in: Capsule())
+                        .padding(16)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(project.title), \(project.category.displayName)"))
+            .accessibilityValue(Text("\(liveEntries.count) kare"))
+            .accessibilityIdentifier("projectDetailHero")
+            .task(id: liveEntries.last?.imageCacheKey) {
+                guard let last = liveEntries.last else { return }
+                heroImage = await ImageDownsampler.cachedImage(key: "hero-\(last.imageCacheKey)", maxPixelSize: 1000) { last.imageData }
+            }
+    }
+
+    private var heroArtwork: some View {
+        GeometryReader { geometry in
             ZStack {
                 if let heroImage {
                     Image(uiImage: heroImage)
                         .resizable()
                         .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
                 } else {
                     LinearGradient(
                         colors: [accent, accent.opacity(0.7)],
@@ -716,51 +761,24 @@ struct ProjectDetailView: View {
                     startPoint: .top, endPoint: .bottom
                 )
             }
+            .clipped()
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(project.title)
-                    .font(.system(size: 30, weight: .bold, design: .default))
-                    .foregroundStyle(.white)
-                HStack(spacing: 6) {
-                    Text("\(liveEntries.count)")
-                        .monospacedDigit().fontWeight(.semibold)
-                    Text("kare · \(project.cadence.displayName)")
-                }
-                .font(Theme.caption(13))
-                .foregroundStyle(.white.opacity(0.92))
-            }
-            .padding(20)
-        }
-        .frame(height: 340)
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .topLeading) {
-            Label(project.category.displayName, systemImage: Theme.icon(for: project.category))
-                .font(Theme.caption(12))
+    private var heroTitle: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(project.title)
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .liquidGlassBarCapsule()
-                .padding(16)
-        }
-        .overlay(alignment: .topTrailing) {
-            if isCaptureDue {
-                Text("Bugün")
-                    .font(Theme.caption(12))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(.white, in: Capsule())
-                    .padding(16)
+            HStack(spacing: 6) {
+                Text("\(liveEntries.count)")
+                    .monospacedDigit().fontWeight(.semibold)
+                Text("kare · \(project.cadence.displayName)")
             }
+            .font(Theme.caption(13))
+            .foregroundStyle(.white.opacity(0.92))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
-        .accessibilityElement(children: .combine)
-        .task(id: liveEntries.last?.imageCacheKey) {
-            guard let last = liveEntries.last else { return }
-            heroImage = await ImageDownsampler.cachedImage(key: "hero-\(last.imageCacheKey)", maxPixelSize: 1000) { last.imageData }
-        }
+        .padding(20)
     }
 
     private var canExport: Bool {
@@ -1086,7 +1104,7 @@ struct ProjectDetailView: View {
             Text("Henüz çekim yok")
                 .font(Theme.headline(16))
                 .foregroundStyle(theme.ink)
-            Text("Sağ üstteki kamera düğmesiyle ilk çekimini ekle.")
+            Text("İlk kareni çek veya Fotoğraflar’dan ekle.")
                 .font(Theme.body(14))
                 .foregroundStyle(theme.inkMuted)
                 .multilineTextAlignment(.center)
@@ -1453,38 +1471,42 @@ private struct TimelineEntryRow: View {
 
     private var card: some View {
         Button(action: onTap) {
-            ZStack {
-                if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Rectangle().fill(theme.surface)
-                    Image(systemName: "camera").foregroundStyle(theme.inkMuted)
+            Rectangle()
+                .fill(theme.surface)
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .frame(height: cardHeight)
+                .overlay {
+                    if let photo {
+                        GeometryReader { geometry in
+                            Image(uiImage: photo)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: geometry.size.width, height: geometry.size.height)
+                                .clipped()
+                        }
+                    } else {
+                        Image(systemName: "camera").foregroundStyle(theme.inkMuted)
+                    }
+                    }
+                .overlay(alignment: .topLeading) { locationTag }
+                .overlay(alignment: .topTrailing) {
+                    if isSelecting {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(isSelected ? accent : .white)
+                            .shadow(color: .black.opacity(0.35), radius: 3)
+                            .padding(10)
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: cardHeight)
-            .clipped()
-            .overlay(alignment: .topLeading) { locationTag }
-            .overlay(alignment: .topTrailing) {
-                if isSelecting {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(isSelected ? accent : .white)
-                        .shadow(color: .black.opacity(0.35), radius: 3)
-                        .padding(10)
-                }
-            }
-            .overlay(alignment: .bottomLeading) { timeStamp }
-            .overlay(alignment: .center) { videoBadge }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(isSelected ? accent : theme.ink.opacity(0.06), lineWidth: isSelected ? 3 : 1)
-            )
-            .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 3)
+                .overlay(alignment: .bottomLeading) { timeStamp }
+                .overlay(alignment: .center) { videoBadge }
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(isSelected ? accent : theme.ink.opacity(0.06), lineWidth: isSelected ? 3 : 1)
+                )
+                .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 3)
         }
         .buttonStyle(.plain)
         .padding(.bottom, rowGap)

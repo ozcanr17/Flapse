@@ -26275,6 +26275,16 @@
         }
       }
     },
+    "İlk kareni çek veya Fotoğraflar’dan ekle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take your first photo or add one from Photos."
+          }
+        }
+      }
+    },
     "Henüz çekim yok" : {
       "localizations" : {
         "ar" : {
