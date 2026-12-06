@@ -7,8 +7,8 @@ Local fixture only: monthly $0.49, yearly $4.99, lifetime $9.99; the two subscri
 | STORE-01 | Fixture product IDs and intro period; Debug paywall appearance | Static match for 3 IDs, paywall screenshot inspected. Debug fallback price is not StoreKit evidence. |
 | STORE-02 | Fresh → monthly trial → entitlement recognized on service recreation → expiry | **Passed in Xcode on iOS 18.4** (`QA-ios18-trial-final-20261205.xcresult`): three products, eligible monthly trial, `.xcode` transaction with `.freeTrial`, verified Pro, consumed eligibility, fresh service still Pro, and expiry removes Pro. On iOS 26.5 the CLI run emitted SKInternalErrorDomain 3/empty products; the final retest still failed at loading (`QA-ios26-trial-final-20261205.xcresult`). No real charge or App Store Connect Sandbox trial. |
 | STORE-03 | Retry/restore error vs nothing to restore; guard simultaneous taps | Fake-store regression for the sync error; physical restore not run. |
-| STORE-04 | Yearly and lifetime purchase, trial ineligible, cancel, pending, interrupted purchase, plans | Not run in Sandbox. |
-| STORE-05 | Renewal, paid conversion, billing retry/grace, cancellation, expiry, revocation and refund | Not run in Sandbox. Confirm photos and exports are not deleted when access changes. |
+| STORE-04 | Yearly and lifetime purchase, trial ineligible, cancel, pending, interrupted purchase, plans | Local iOS 18.4 lifetime purchase passed; pending feedback passed with a fake store. Local StoreKit supplies the offer duration and billing period. Not run in Sandbox. |
+| STORE-05 | Renewal, paid conversion, billing retry/grace, cancellation, expiry, revocation and refund | Local iOS 18.4 trial expiry and lifetime refund removed entitlement (`QA-gap-storekit-18-20261206.xcresult`, 2/2). Not run in Sandbox. Confirm photos and exports are not deleted when access changes. |
 | STORE-06 | Restore after reinstall, offline access, delayed entitlement, purchase on another device | Not run in Sandbox/TestFlight. |
 | STORE-07 | Family Sharing | N/A for local fixture; confirm production configuration. |
 

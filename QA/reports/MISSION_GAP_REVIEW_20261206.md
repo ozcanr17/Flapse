@@ -1,0 +1,42 @@
+# Flapse mission gap review — 2026-12-06
+
+**Decision: NO-GO for public release.** The requested mission is wider than the simulator work that has passed. This report distinguishes executed checks from outstanding requirements and supplements, rather than replacing, the dated [release report](FINAL_RELEASE_REPORT.md), [studio report](STUDIO_UI_QUALIFICATION_20261206.md) and [media report](MEDIA_QUALIFICATION_20261206.md).
+
+| Attachment scope | Evidence and remaining gap |
+|---|---|
+| §§3–6, 24–29: inventory, baseline, reusable QA, evidence | [Feature inventory](../FEATURE_INVENTORY.md), [screen inventory](../SCREEN_INVENTORY.md), [matrix](../TEST_MATRIX.md), [defects](../DEFECT_REGISTER.md), baseline captures and shell entry points exist. There is no complete per-control or per-locale execution inventory. |
+| §§7–9, 15–16: realistic data, native Photos, personas and negatives | Plant and room native picker journeys were previously confirmed. The current pass adds separate generated cat viewpoints and a nine-stage watercolor project. The 365-photo dataset is a repeated-tile load test, not 365 unique observable changes. Full mixed-format/high-resolution, denied/limited, low-storage, persona series and all interruption variants remain incomplete. |
+| §§10–14, 18–19: motion, copy, screenshots, accessibility | Prior UI evidence covers primary screens, English/Turkish samples and Arabic tab order. This pass improved deletion copy, trash AX privacy, and subscription disclosure. Native VoiceOver reading order, iPad, exceptional font/RTL flows, and long translations are not fully tested. |
+| §§17, 21: commerce, privacy and integrity | Local trial→expiry and lifetime→refund passed on iOS 18.4 (Xcode transactions). Persisted trash restore, duplicate-UUID isolation and expired clip cleanup passed. App Store Connect trial/price parity, all Sandbox transaction states, protected-device surfaces and cross-account sync still need verification. |
+| §20: runtime performance | Previous simulator loader, renderer and tab probes exist. True 100 ms input-to-feedback p95, physical memory/thermals, sustained use and production behavior remain unmeasured. |
+| §§22–23, 31–33: release and marketing | Current unsigned arm64 archive and local preflight pass. The package has both privacy manifests and no QA fixtures, Debug Pro strings or StoreKit test config. No Apple Distribution identity was available. No signed Validate, TestFlight, ASC change or publication. Existing screenshot dimensions pass, but screenshots of the exact current candidate and marketing usage clearance remain separate. |
+| §30: independent second pass | Independent read-only source audit completed and found real issues, including the duplicate-entry route. A separate blind end-to-end simulator audit remains pending; it is not equivalent to source review. |
+
+## Current test evidence
+
+- `QA-gap-integrity-and-alignment-20261206.xcresult`: 11 passed, two first-run failures (Animal Pose initialization and the native popover's outside-tap cancel behavior). Three SwiftData integrity tests and seven paywall tests passed. The interrupted earlier test host was restarted without erasing the simulator.
+- `QA-gap-motion-and-project-retest-20261206.xcresult`: 3 passed / 1 skipped. The iPhone 14 iOS 26.5 cancel/rename/delete UI journey passed; persisted restore is separately tested with an on-disk store, not a biometric end-to-end claim. [Delete UI attachments](../test_outputs/gap-project-verified-attachments/manifest.json).
+- `QA-gap-hard-alignment-final-20261206.xcresult`: 3 passed / 1 skipped. The stronger room/art registration, previous 13-category transformed fixtures, and manual reference/unrelated scene checks passed. The nine-angle cat export completed both ways, but the iOS simulator could not initialize the animal models; the test is deliberately not counted as a pass.
+- `QA-gap-storekit-18-20261206.xcresult`: 2 passed / 0 failed; local offer duration/period, trial expiry, lifetime refund. No real transaction or Sandbox billing was performed.
+
+## Alignment: templates versus actual viewpoint changes
+
+The two new [generated fixtures](../TEST_DATA_PLAN.md) intentionally separate subject change and geometry. The controlled room and painted-paper benchmark uses rotations of 11–17 degrees, 0.81×–1.23× distance/scale and up to 14% translation. Mean positional error over four known points per variant: unaligned **15.62%**, previous matcher **6.77%**, widened guarded matcher **3.59%**. The hardest room case went from **17.75%** uncorrected by the previous matcher to **3.71%**. The algorithm only expands its search after a weak normal result, requires a stronger score for large changes and preserves the rejection check for unrelated images. [Before](../test_outputs/gap-strong-scene-before.txt) · [After](../test_outputs/qa-gap-alignment/final/strong-scene-motion.txt).
+
+The cat series uses nine independently generated compositions, up/down/side views, variable distance, phone roll and off-center framing. Offline macOS Vision saw the nose in eight paired decoded frames. On iOS simulator-produced output, scatter was **21.47% → 21.77%**; it did not improve. With the simulator unable to initialize its pose model or find a trustworthy body fallback, this quantifies the fallback output only. Code now keeps animal head coordinates per frame (rather than median-averaging across different camera positions), normalizes eye/ear ordering and uses a conservative upright-body estimate only after direct and nearby-pose paths fail. The automatic path needs a model-capable iPhone retest. No model was trained. [Unaligned output](../test_outputs/qa-gap-alignment/final/cat-views-unaligned.mp4) · [Aligned output](../test_outputs/qa-gap-alignment/final/cat-views-aligned.mp4) · [Host Vision results](../test_outputs/qa-gap-alignment/final/cat-host-vision.txt).
+
+The generated cat JPEGs were also loaded into the simulator's Photos library. The cat-specific UI automation stopped at category selection before reaching the native picker; it did not establish an import failure in the product. The measured cat renders above used the same JPEGs directly via the integration test. Verified native plant/room import still stands.
+
+The included macOS reprobe samples each of the nine stills at frame `index × 6 + 2` at 30 fps, matching the integration test's six-frame stills. Use the same settings, or adjust the sampling interval before using the probe on a different export:
+
+```sh
+swift QA/scripts/inspect-animal-motion.swift <unaligned.mp4> <aligned.mp4>
+```
+
+## Changes and release gates
+
+- Local commit `57005cc`: exact deleted row resolution, project-scoped thumbnail keys, safe expiry cleanup and destructive-operation tests. Other changes live in the existing mixed working tree. No push.
+- Paywall now uses the period and eligible introductory offer delivered by StoreKit, without changing SKUs or prices. Pending purchase returns a visible notice instead of looking like a cancel. Added the [manual Apple revocation path](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) after local account deletion. No automatic server-side revocation is claimed.
+- Open static findings: validate existing free-tier gates at Home capture, privacy routes and resumed render actions; distinguish cloud metadata/photo backup from local source video bytes. Do not advertise clip recovery from poster sync or block recovery of owned data as a side effect of a paywall change.
+- Physical iPhone 14 and iPhone 17 Pro Max were seen paired but the candidate was not installed over the owner's app. Run the [physical plan](../REAL_DEVICE_TEST_PLAN.md) on an isolated build/dataset and the [TestFlight plan](../TESTFLIGHT_TEST_PLAN.md), using Sandbox and dedicated CloudKit accounts. No production accounts or personal media were modified.
+- Archive: `build/Flapse-QA-gap-20261206.xcarchive` (working-tree candidate, unsigned). Local preflight and package inspection passed. Official requirements checked 2026-12-06: [review guidelines](https://developer.apple.com/app-store/review/guidelines/), [submission](https://developer.apple.com/app-store/submitting/), [privacy manifests](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files), [subscriptions](https://developer.apple.com/app-store/subscriptions/).
