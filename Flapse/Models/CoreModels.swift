@@ -174,7 +174,7 @@ final class Entry {
     }
 
     var imageCacheKey: String {
-        "\(id.uuidString)-\(imageRevision)"
+        "\(project?.id.uuidString ?? "unassigned")-\(id.uuidString)-\(imageRevision)"
     }
 
     var isVideo: Bool { videoFileName != nil }

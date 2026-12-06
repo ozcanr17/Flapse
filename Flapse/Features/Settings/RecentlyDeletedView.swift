@@ -15,7 +15,8 @@ struct RecentlyDeletedView: View {
     }
 
     private struct DeletedPhotoItem: Identifiable, Equatable {
-        let id: UUID
+        let reference: DeletedEntryReference
+        var id: PersistentIdentifier { reference.modelID }
         let projectID: UUID
         let projectTitle: String
         let category: ProjectCategory
@@ -43,7 +44,7 @@ struct RecentlyDeletedView: View {
     @State private var isUnlocked = false
     @State private var isAuthenticating = false
     @State private var pendingEraseID: UUID?
-    @State private var pendingPhotoEraseID: UUID?
+    @State private var pendingPhotoErase: DeletedEntryReference?
     @State private var pendingPhotoGroupEraseID: UUID?
     @State private var pendingTimelapseEraseID: UUID?
     @State private var timelapseEraseError: String?
@@ -74,7 +75,7 @@ struct RecentlyDeletedView: View {
                     [.day], from: entry.deletedAt ?? Date(), to: Date()
                 ).day ?? 0
                 return DeletedPhotoItem(
-                    id: entry.id,
+                    reference: DeletedEntryReference(entryID: entry.id, modelID: entry.persistentModelID),
                     projectID: project.id,
                     projectTitle: project.title,
                     category: project.category,
@@ -160,6 +161,7 @@ struct RecentlyDeletedView: View {
         }
         .opacity(isUnlocked ? 1 : 0)
         .allowsHitTesting(isUnlocked)
+        .accessibilityHidden(!isUnlocked)
         .overlay {
             if !isUnlocked {
                 lockedContent
@@ -175,7 +177,7 @@ struct RecentlyDeletedView: View {
             guard phase == .background else { return }
             isUnlocked = false
             pendingEraseID = nil
-            pendingPhotoEraseID = nil
+            pendingPhotoErase = nil
             pendingPhotoGroupEraseID = nil
             pendingTimelapseEraseID = nil
         }
@@ -193,7 +195,7 @@ struct RecentlyDeletedView: View {
             titleVisibility: .visible
         ) {
             Button("Kalıcı Olarak Sil", role: .destructive) { confirmPhotoErase() }
-            Button("Vazgeç", role: .cancel) { pendingPhotoEraseID = nil }
+            Button("Vazgeç", role: .cancel) { pendingPhotoErase = nil }
         }
         .confirmationDialog(
             pendingPhotoGroup?.title ?? "Fotoğraflar",
@@ -332,7 +334,7 @@ struct RecentlyDeletedView: View {
 
     private func photoRow(_ item: DeletedPhotoItem) -> some View {
         HStack(spacing: 12) {
-            DeletedPhotoThumbnail(entryID: item.id)
+            DeletedPhotoThumbnail(reference: item.reference)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.capturedAt, format: .dateTime.day().month().year())
                     .font(Theme.caption(12))
@@ -342,24 +344,24 @@ struct RecentlyDeletedView: View {
                     .foregroundStyle(theme.inkMuted)
             }
             Spacer()
-            Button("Geri Al") { restorePhoto(item.id) }
+            Button("Geri Al") { restorePhoto(item.reference) }
                 .font(Theme.caption(13))
                 .buttonStyle(.bordered)
                 .tint(theme.accent)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-                pendingPhotoEraseID = item.id
+                pendingPhotoErase = item.reference
             } label: {
                 Label("Kalıcı Olarak Sil", systemImage: "trash.fill")
             }
         }
         .contextMenu {
-            Button { DeferredMenuAction.perform { restorePhoto(item.id) } } label: {
+            Button { DeferredMenuAction.perform { restorePhoto(item.reference) } } label: {
                 Label("Geri Al", systemImage: "arrow.uturn.backward")
             }
             Button(role: .destructive) {
-                DeferredMenuAction.perform { pendingPhotoEraseID = item.id }
+                DeferredMenuAction.perform { pendingPhotoErase = item.reference }
             } label: {
                 Label("Kalıcı Olarak Sil", systemImage: "trash.fill")
             }
@@ -368,8 +370,8 @@ struct RecentlyDeletedView: View {
 
     private var photoEraseBinding: Binding<Bool> {
         Binding(
-            get: { pendingPhotoEraseID != nil },
-            set: { if !$0 { pendingPhotoEraseID = nil } }
+            get: { pendingPhotoErase != nil },
+            set: { if !$0 { pendingPhotoErase = nil } }
         )
     }
 
@@ -387,25 +389,38 @@ struct RecentlyDeletedView: View {
     private func confirmPhotoGroupErase() {
         guard let group = pendingPhotoGroup else { return }
         pendingPhotoGroupEraseID = nil
-        let entries = group.items.compactMap { fetchEntry($0.id) }
-        try? ProjectRepository(context: modelContext).permanentlyDeleteEntries(entries)
+        let repository = ProjectRepository(context: modelContext)
+        do {
+            let entries = try group.items.compactMap { try repository.deletedEntry(matching: $0.reference) }
+            try repository.permanentlyDeleteEntries(entries)
+        } catch {
+            modelContext.rollback()
+            timelapseEraseError = error.localizedDescription
+        }
     }
 
-    private func fetchEntry(_ id: UUID) -> Entry? {
-        let descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.id == id })
-        return try? modelContext.fetch(descriptor).first
-    }
-
-    private func restorePhoto(_ id: UUID) {
-        guard let entry = fetchEntry(id) else { return }
-        try? ProjectRepository(context: modelContext).restoreEntry(entry)
+    private func restorePhoto(_ reference: DeletedEntryReference) {
+        let repository = ProjectRepository(context: modelContext)
+        do {
+            guard let entry = try repository.deletedEntry(matching: reference) else { return }
+            try repository.restoreEntry(entry)
+        } catch {
+            modelContext.rollback()
+            timelapseEraseError = error.localizedDescription
+        }
     }
 
     private func confirmPhotoErase() {
-        guard let id = pendingPhotoEraseID else { return }
-        pendingPhotoEraseID = nil
-        guard let entry = fetchEntry(id) else { return }
-        try? ProjectRepository(context: modelContext).permanentlyDeleteEntry(entry)
+        guard let reference = pendingPhotoErase else { return }
+        pendingPhotoErase = nil
+        let repository = ProjectRepository(context: modelContext)
+        do {
+            guard let entry = try repository.deletedEntry(matching: reference) else { return }
+            try repository.permanentlyDeleteEntry(entry)
+        } catch {
+            modelContext.rollback()
+            timelapseEraseError = error.localizedDescription
+        }
     }
 
     private var timelapseEraseBinding: Binding<Bool> {
@@ -492,7 +507,7 @@ struct RecentlyDeletedView: View {
 }
 
 private struct DeletedPhotoThumbnail: View {
-    let entryID: UUID
+    let reference: DeletedEntryReference
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
@@ -513,11 +528,10 @@ private struct DeletedPhotoThumbnail: View {
         .frame(width: 52, height: 52)
         .background(theme.accent.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .task(id: entryID) {
-            let descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.id == entryID })
-            guard let entry = try? modelContext.fetch(descriptor).first else { return }
+        .task(id: reference) {
+            guard let entry = try? ProjectRepository(context: modelContext).deletedEntry(matching: reference) else { return }
             image = await ImageDownsampler.cachedImage(
-                key: "deleted-\(entry.imageCacheKey)",
+                key: "deleted-\(reference.modelID)-\(entry.imageCacheKey)",
                 maxPixelSize: 160,
                 load: { entry.imageData }
             )

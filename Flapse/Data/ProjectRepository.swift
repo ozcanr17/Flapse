@@ -1,6 +1,11 @@
 import Foundation
 import SwiftData
 
+struct DeletedEntryReference: Hashable {
+    let entryID: UUID
+    let modelID: PersistentIdentifier
+}
+
 /// Veri katmanına erişimin tek kapısı. Arayüz ve ViewModel'lar SwiftData'yı doğrudan
 /// değil, bu protokol üzerinden kullanır. Böylece testte gerçek implementasyon yerine
 /// bellek içi (veya sahte/mock) bir implementasyon enjekte edebiliriz — bağımlılık
@@ -149,6 +154,14 @@ final class ProjectRepository: ProjectRepositoryProtocol {
         if let project = entry.project { scheduleSharedSync(for: project) }
     }
 
+    func deletedEntry(matching reference: DeletedEntryReference) throws -> Entry? {
+        let entryID = reference.entryID
+        let descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.id == entryID && $0.deletedAt != nil })
+        return try context.fetch(descriptor).first {
+            $0.persistentModelID == reference.modelID && !$0.isDeleted && $0.project?.deletedAt == nil
+        }
+    }
+
     func permanentlyDeleteEntry(_ entry: Entry) throws {
         let videoURL = entry.videoFileURL
         if let project = entry.project, project.isCollaborative {
@@ -218,13 +231,8 @@ final class ProjectRepository: ProjectRepositoryProtocol {
         let descriptor = FetchDescriptor<Entry>(
             predicate: #Predicate { $0.deletedAt != nil }
         )
-        for entry in try context.fetch(descriptor) where entry.deletedAt.map({ $0 < cutoff }) == true {
-            if let project = entry.project, project.isCollaborative {
-                markPurged(entry.id, in: project)
-            }
-            context.delete(entry)
-        }
-        try saveIfNeeded()
+        let expired = try context.fetch(descriptor).filter { $0.deletedAt.map { $0 < cutoff } == true }
+        try permanentlyDeleteEntries(expired)
     }
 
     func repairDuplicateEntryIDs() throws {

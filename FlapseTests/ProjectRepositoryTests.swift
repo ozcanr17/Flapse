@@ -228,6 +228,83 @@ final class ProjectRepositoryTests: XCTestCase {
         XCTAssertEqual(remainingEntries, 0)
     }
 
+    func testTrashUsesTheExactRowEvenWhenProjectsShareAnEntryUUID() throws {
+        let firstProject = try repository.createProject(title: "One", category: .plant, cadence: .daily)
+        let secondProject = try repository.createProject(title: "Two", category: .plant, cadence: .daily)
+        let id = UUID()
+        let active = Entry(id: id, imageData: Data([1]))
+        let deleted = Entry(id: id, imageData: Data([2]))
+        try repository.addEntry(active, to: firstProject)
+        try repository.addEntry(deleted, to: secondProject)
+        XCTAssertNotEqual(active.imageCacheKey, deleted.imageCacheKey)
+        let reference = DeletedEntryReference(entryID: id, modelID: deleted.persistentModelID)
+        let activeReference = DeletedEntryReference(entryID: id, modelID: active.persistentModelID)
+        try repository.deleteEntry(deleted)
+        XCTAssertNil(try repository.deletedEntry(matching: activeReference))
+        let match = try XCTUnwrap(repository.deletedEntry(matching: reference))
+        XCTAssertEqual(match.imageData, Data([2]))
+        try repository.restoreEntry(match)
+        XCTAssertNil(try repository.deletedEntry(matching: reference))
+        try repository.deleteEntry(match)
+        try repository.permanentlyDeleteEntry(XCTUnwrap(repository.deletedEntry(matching: reference)))
+        XCTAssertEqual(firstProject.sortedEntries.first?.imageData, Data([1]))
+        XCTAssertTrue(secondProject.sortedEntries.isEmpty)
+    }
+
+    func testExpiredPhotoTrashPurgesOnlyTheExpiredVideoFile() throws {
+        let now = Date()
+        let project = try repository.createProject(title: "QA Video", category: .video, cadence: .daily)
+        let expired = Entry(videoFileName: VideoEntryStorage.fileName(for: UUID()))
+        let recent = Entry(videoFileName: VideoEntryStorage.fileName(for: UUID()))
+        let expiredURL = try XCTUnwrap(expired.videoFileURL)
+        let recentURL = try XCTUnwrap(recent.videoFileURL)
+        defer {
+            try? FileManager.default.removeItem(at: expiredURL)
+            try? FileManager.default.removeItem(at: recentURL)
+        }
+        try Data([1]).write(to: expiredURL)
+        try Data([2]).write(to: recentURL)
+        try repository.addEntry(expired, to: project)
+        try repository.addEntry(recent, to: project)
+        expired.deletedAt = now.addingTimeInterval(-31 * 86_400)
+        recent.deletedAt = now
+        try repository.saveIfNeeded()
+        try repository.purgeExpiredEntries(now: now)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: expiredURL.path))
+        XCTAssertEqual(try Data(contentsOf: recentURL), Data([2]))
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Entry>()), 1)
+    }
+
+    func testProjectSoftDeleteAndRestoreArePersistentAndLeaveOtherProjectsUntouched() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let schema = Schema([Project.self, Entry.self])
+        let configuration = ModelConfiguration(schema: schema, url: directory.appendingPathComponent("test.store"), cloudKitDatabase: .none)
+        let persistent = try ModelContainer(for: schema, configurations: [configuration])
+        let writer = ProjectRepository(context: persistent.mainContext)
+        let target = try writer.createProject(title: "QA to restore", category: .plant, cadence: .daily)
+        let neighbor = try writer.createProject(title: "QA neighbor", category: .plant, cadence: .daily)
+        try writer.addEntry(Entry(imageData: Data([3])), to: target)
+        try writer.addEntry(Entry(imageData: Data([4])), to: neighbor)
+        let targetID = target.id
+        let neighborID = neighbor.id
+        try writer.softDeleteProject(target)
+
+        let second = try ModelContainer(for: schema, configurations: [configuration])
+        let reader = ProjectRepository(context: second.mainContext)
+        let deleted = try XCTUnwrap(reader.allProjects().first { $0.id == targetID })
+        XCTAssertNotNil(deleted.deletedAt)
+        XCTAssertEqual(deleted.sortedEntries.first?.imageData, Data([3]))
+        XCTAssertNil(try XCTUnwrap(reader.allProjects().first { $0.id == neighborID }).deletedAt)
+        try reader.restoreProject(deleted)
+        let third = try ModelContainer(for: schema, configurations: [configuration])
+        let projects = try ProjectRepository(context: third.mainContext).allProjects()
+        XCTAssertNil(try XCTUnwrap(projects.first { $0.id == targetID }).deletedAt)
+        XCTAssertEqual(projects.first { $0.id == targetID }?.sortedEntries.first?.imageData, Data([3]))
+        XCTAssertEqual(projects.first { $0.id == neighborID }?.sortedEntries.first?.imageData, Data([4]))
+    }
+
     func test_projeSilinince_cekimleriDeSilinir() throws {
         let project = try repository.createProject(title: "Saç", category: .hairAndBeard, cadence: .daily)
         try repository.addEntry(Entry(), to: project)
