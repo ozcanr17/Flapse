@@ -118,9 +118,9 @@ enum FrameAligner {
 
     /// “Tümüne Uygula” için seçilen kaynak noktasını diğer karelerde gerçekten
     /// arar. Öncelik aynı semantik Vision landmark'ıdır (ör. hayvan burnu veya insan
-    /// bileği). Landmark bulunamazsa seçili bölgenin neural feature print'i sahne
-    /// kaydının çevresindeki adaylarla karşılaştırılır. Her iki yöntem de güvenilir
-    /// değilse yalnız güvenli görüntü kaydı kullanılır; tahmin uydurulmaz.
+    /// bileği). Ardından seçili bölgede doğrulanan sahne kaydı gelir. Doğrulama
+    /// başarısızsa neural feature print ile aramaya devam edilir; güvenli sonuç
+    /// yoksa eşleşme üretilmez.
     static func manualAlignmentMatches(
         frames: [Data],
         referenceIndex: Int,
@@ -134,6 +134,7 @@ enum FrameAligner {
         let referenceLandmarks = manualLandmarks(in: referenceImage)
         let landmark = referenceLandmarks.closest(to: selected.center)
         let side = referenceRegionSide(for: selected.zoom)
+        let referenceTexture = textureEnergy(referenceImage)
         // Feature Print bazı Simulator/runtime kombinasyonlarında neural engine
         // bağlamı kuramayabilir. Optional tutarak semantik landmark ve registration
         // yollarının yine çalışmasına izin veriyoruz.
@@ -147,6 +148,8 @@ enum FrameAligner {
             autoreleasepool {
                 guard index != referenceIndex else { return selected }
                 guard !Task.isCancelled, let targetImage = decodedCGImage(frames[index]) else { return nil }
+                let targetTexture = textureEnergy(targetImage)
+                guard targetTexture > 0.0005 else { return nil }
                 // Referansta anlamlı bir landmark bulunduysa hedefte yalnız ilgili
                 // Vision modelini çalıştır. Yüzlerce karede hayvan + insan + yüz
                 // modellerini gereksiz yere üçlü çalıştırmayız.
@@ -159,17 +162,23 @@ enum FrameAligner {
                     return ManualAlignment(center: point, zoom: selected.zoom, rotation: selected.rotation)
                 }
 
-                let registeredPoint: CGPoint? = comparableTexture(referenceImage, targetImage)
+                let registration = comparableTexture(referenceTexture, targetTexture)
                     ? sceneTransform(
                         targetData: frames[index],
                         referenceData: frames[referenceIndex]
-                    ).flatMap {
-                        propagatedAnchor(
-                            FrameAnchor(center: selected.center, height: side, roll: 0),
-                            targetToReference: $0
-                        )?.center
-                    }
+                    )
                     : nil
+                let registeredPoint = registration.flatMap {
+                    propagatedAnchor(
+                        FrameAnchor(center: selected.center, height: side, roll: 0),
+                        targetToReference: $0
+                    )?.center
+                }
+                if let registration, let registeredPoint,
+                   let matcher = SceneSimilarityMatcher(reference: referenceImage, target: targetImage),
+                   matcher.confirmsLandmark(center: selected.center, radius: side / 2, targetToReference: registration) {
+                    return ManualAlignment(center: registeredPoint, zoom: selected.zoom, rotation: selected.rotation)
+                }
 
                 let candidates = regionalCandidates(
                     image: targetImage,
@@ -1280,9 +1289,7 @@ enum FrameAligner {
     /// Registration düşük dokulu, ilişkisiz bir kare için bazen identity döndürebilir.
     /// Bu metrik eşleşme yapmaz; yalnız tamamen boş/blur bir hedefi dokulu bir kaynakla
     /// "başarılı" saymayı engelleyen ucuz bir güvenlik kapısıdır.
-    private static func comparableTexture(_ lhs: CGImage, _ rhs: CGImage) -> Bool {
-        let a = textureEnergy(lhs)
-        let b = textureEnergy(rhs)
+    private static func comparableTexture(_ a: CGFloat, _ b: CGFloat) -> Bool {
         let high = max(a, b)
         guard high > 0.01 else { return true }
         return min(a, b) / high >= 0.22

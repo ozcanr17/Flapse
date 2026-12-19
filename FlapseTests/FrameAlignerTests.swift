@@ -318,4 +318,16 @@ final class FrameAlignerTests: XCTestCase {
 
         XCTAssertNil(matches[1])
     }
+
+    func testManualSelectionConfirmsKnownRegistrationOnlyAtTheMatchingPatch() throws {
+        let reference = try XCTUnwrap(UIImage(data: pattern(offsetX: 0, offsetY: 0))?.cgImage)
+        let target = try XCTUnwrap(UIImage(data: pattern(offsetX: 48, offsetY: 64))?.cgImage)
+        let matcher = try XCTUnwrap(SceneSimilarityMatcher(reference: reference, target: target))
+        let selected = CGPoint(x: 0.5, y: 0.375)
+        XCTAssertTrue(matcher.confirmsLandmark(
+            center: selected, radius: 0.10,
+            targetToReference: CGAffineTransform(translationX: -0.10, y: -0.10)
+        ))
+        XCTAssertFalse(matcher.confirmsLandmark(center: selected, radius: 0.10, targetToReference: .identity))
+    }
 }

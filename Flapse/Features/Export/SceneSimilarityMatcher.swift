@@ -29,6 +29,12 @@ struct SceneSimilarityMatcher {
         score(referenceToTarget: targetToReference.inverted())
     }
 
+    func confirmsLandmark(center: CGPoint, radius: CGFloat, targetToReference: CGAffineTransform) -> Bool {
+        guard center.x.isFinite, center.y.isFinite, radius.isFinite, radius > 0 else { return false }
+        let region = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        return score(referenceToTarget: targetToReference.inverted(), region: region) >= 0.94
+    }
+
     enum LandmarkMatch {
         case missing
         case ambiguous
