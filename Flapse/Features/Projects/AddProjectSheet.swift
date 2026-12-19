@@ -64,8 +64,7 @@ struct AddProjectSheet: View {
             TextField("ör. Sakal", text: $viewModel.title)
                 .font(Theme.headline(20))
                 .padding(16)
-                .background(theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: theme.surface)
         }
     }
 
@@ -114,8 +113,15 @@ private struct CategoryChip: View {
     let isSelected: Bool
     var isLocked: Bool = false
     let action: () -> Void
-
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    init(category: ProjectCategory, isSelected: Bool, isLocked: Bool = false, action: @escaping () -> Void) {
+        self.category = category
+        self.isSelected = isSelected
+        self.isLocked = isLocked
+        self.action = action
+    }
 
     private var accent: Color { Theme.accent(for: category) }
 
@@ -127,18 +133,23 @@ private struct CategoryChip: View {
                 Text(category.displayName)
                     .font(Theme.caption(12))
             }
-            .foregroundStyle(isSelected ? .white : theme.ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(isSelected ? accent : theme.surface)
+            .filledControlSurface(tint: accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous), isFilled: isSelected)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                if #available(iOS 26.0, *), !reduceTransparency {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(isSelected ? .white.opacity(0.20) : theme.ink.opacity(0.10), lineWidth: 0.75)
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 if isLocked {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
                         .padding(5)
-                        .background(accent, in: Circle())
+                        .filledControlSurface(tint: accent, in: Circle())
                         .padding(6)
                 }
             }
@@ -158,11 +169,9 @@ private struct CadenceChip: View {
         Button(action: action) {
             Text(cadence.displayName)
                 .font(Theme.caption(13))
-                .foregroundStyle(isSelected ? .white : theme.ink)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
-                .background(isSelected ? theme.accent : theme.surface)
-                .clipShape(Capsule())
+                .filledControlSurface(tint: theme.accent, in: Capsule(), isFilled: isSelected)
         }
         .buttonStyle(.plain)
     }

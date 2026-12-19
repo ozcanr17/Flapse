@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Foundation
 import UIKit
 
@@ -22,6 +23,7 @@ struct VideoClipComposer: TimelapseComposing {
     ) async throws -> URL {
         let clips = frames.filter { $0.videoFileURL != nil }
         guard !clips.isEmpty else { throw TimelapseComposerError.notEnoughFrames }
+        let outroAssets = await TimelapseComposer.outroAssets(days: TimelapseComposer.journeyDays(in: clips))
 
         onProgress(0.05)
 
@@ -58,6 +60,9 @@ struct VideoClipComposer: TimelapseComposing {
             ))
         }
         guard !segments.isEmpty else { throw TimelapseComposerError.notEnoughFrames }
+        if compAudio.segments.isEmpty, settings.soundtrackURL == nil {
+            composition.removeTrack(compAudio)
+        }
 
         onProgress(0.25)
 
@@ -85,9 +90,9 @@ struct VideoClipComposer: TimelapseComposing {
 
         // Outro: fotoğraf modundaki aynı görsel kartı, ayrı bir sessiz video segmenti
         // olarak sona eklenir.
-        let outroAssets = await TimelapseComposer.outroAssets()
-        let journeyDays = Self.journeyDays(for: clips)
-        if let outroURL = try? await Self.makeOutroClip(assets: outroAssets, renderSize: settings.renderSize, days: journeyDays) {
+        let outroURL = try? await Self.makeOutroClip(assets: outroAssets, renderSize: settings.renderSize)
+        defer { if let outroURL { try? FileManager.default.removeItem(at: outroURL) } }
+        if let outroURL {
             let outroAsset = AVURLAsset(url: outroURL)
             if let outroTrack = try? await outroAsset.loadTracks(withMediaType: .video).first {
                 let outroDuration = try await outroAsset.load(.duration)
@@ -102,37 +107,62 @@ struct VideoClipComposer: TimelapseComposing {
         videoComposition.renderSize = settings.renderSize
         videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
 
-        var instructions: [AVMutableVideoCompositionInstruction] = []
-        for segment in scaledSegments {
+        let overlay = settings.overlay
+        let drawsMark = settings.includesWatermark || overlay.showAppMark
+        let drawsLabels = drawsMark || overlay.showDate || !overlay.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let canvas = settings.renderSize
+        let dateFormatter = TimelapseComposer.makeDateFormatter(locale: outroAssets.locale)
+        var datePlates: [String: CIImage] = [:]
+        let notePlate = TimelapseComposer.overlayLabel(overlay.note, canvas: canvas, corner: overlay.notePosition)
+            .flatMap { Self.makePlate($0, canvas: canvas, fill: TimelapseComposer.overlayLabelFill) }
+        let appMarkPlate = drawsMark ? Self.makePlate(
+            TimelapseComposer.appMark(canvas: canvas, margin: canvas.width * 0.03, fontSize: canvas.height * 0.022),
+            canvas: canvas,
+            fill: UIColor.black.withAlphaComponent(0.68)
+        ) : nil
+        if drawsLabels {
+            videoComposition.customVideoCompositorClass = VideoLabelCompositor.self
+        }
+        func instruction(range: CMTimeRange, transform: CGAffineTransform,
+                         labels: [CIImage], sourceSize: CGSize) -> AVVideoCompositionInstructionProtocol {
+            if drawsLabels {
+                return VideoLabelInstruction(trackID: compVideo.trackID, timeRange: range,
+                                             transform: transform, sourceSize: sourceSize, labels: labels)
+            }
             let instruction = AVMutableVideoCompositionInstruction()
-            instruction.timeRange = segment.timeRange
-            let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: compVideo)
+            instruction.timeRange = range
+            let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: compVideo)
+            layer.setTransform(transform, at: range.start)
+            instruction.layerInstructions = [layer]
+            return instruction
+        }
+
+        var instructions: [AVVideoCompositionInstructionProtocol] = []
+        for segment in scaledSegments {
             let transform = Self.fillTransform(
                 naturalSize: segment.naturalSize,
                 preferredTransform: segment.preferredTransform,
-                renderSize: settings.renderSize
+                renderSize: canvas
             )
-            layerInstruction.setTransform(transform, at: segment.timeRange.start)
-            instruction.layerInstructions = [layerInstruction]
-            instructions.append(instruction)
+            var labels = [notePlate, appMarkPlate].compactMap { $0 }
+            if overlay.showDate, let date = segment.capturedAt {
+                let label = dateFormatter.string(from: date)
+                if let cached = datePlates[label] {
+                    labels.append(cached)
+                } else if let layout = TimelapseComposer.overlayLabel(label, canvas: canvas, corner: overlay.datePosition),
+                          let plate = Self.makePlate(layout, canvas: canvas, fill: TimelapseComposer.overlayLabelFill) {
+                    datePlates[label] = plate
+                    labels.append(plate)
+                }
+            }
+            instructions.append(instruction(range: segment.timeRange, transform: transform,
+                                            labels: labels, sourceSize: segment.naturalSize))
         }
         if clipsEnd < totalDuration {
-            let outroInstruction = AVMutableVideoCompositionInstruction()
-            outroInstruction.timeRange = CMTimeRange(start: clipsEnd, duration: totalDuration - clipsEnd)
-            let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: compVideo)
-            outroInstruction.layerInstructions = [layerInstruction]
-            instructions.append(outroInstruction)
+            instructions.append(instruction(range: CMTimeRange(start: clipsEnd, end: totalDuration),
+                                            transform: .identity, labels: [], sourceSize: canvas))
         }
         videoComposition.instructions = instructions
-
-        // Tarih/not/uygulama etiketi bindirmesi: CALayer tabanlı overlay, sadece
-        // klip segmentleri boyunca (outro kendi metnini zaten içeriyor).
-        videoComposition.animationTool = Self.makeAnimationTool(
-            segments: scaledSegments,
-            totalDuration: totalDuration,
-            renderSize: settings.renderSize,
-            settings: settings
-        )
 
         onProgress(0.6)
 
@@ -161,11 +191,6 @@ struct VideoClipComposer: TimelapseComposing {
         return outputURL
     }
 
-    private static func journeyDays(for frames: [TimelapseFrame]) -> Int {
-        guard let first = frames.first?.capturedAt, let last = frames.last?.capturedAt else { return frames.count }
-        return max(1, (Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0) + 1)
-    }
-
     /// Klibin doğal boyutunu ve yönünü hesaba katarak hedef tuvali dolduran
     /// (kırparak, taşan kısmı budayarak) dönüşüm — hizalama yapılmaz, yalnızca
     /// kadrajı kayıpsız doldurur.
@@ -187,15 +212,12 @@ struct VideoClipComposer: TimelapseComposing {
             .concatenating(CGAffineTransform(translationX: tx, y: ty))
     }
 
-    /// Sabit süreli (3 sn), fotoğraf modundakiyle birebir aynı outro kartı — sessiz,
-    /// tek başına bir video dosyası olarak üretilir ve kompozisyona eklenir.
     private static func makeOutroClip(
         assets: TimelapseComposer.OutroAssets,
-        renderSize: CGSize,
-        days: Int
+        renderSize: CGSize
     ) async throws -> URL {
         try await Task.detached(priority: .userInitiated) {
-            try writeOutroClip(assets: assets, renderSize: renderSize, days: days)
+            try writeOutroClip(assets: assets, renderSize: renderSize)
         }.value
     }
 
@@ -204,8 +226,7 @@ struct VideoClipComposer: TimelapseComposing {
     /// (fotoğraf modundaki `TimelapseComposer.render` ile aynı desen).
     private static func writeOutroClip(
         assets: TimelapseComposer.OutroAssets,
-        renderSize: CGSize,
-        days: Int
+        renderSize: CGSize
     ) throws -> URL {
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("video-outro-\(UUID().uuidString)")
@@ -233,12 +254,12 @@ struct VideoClipComposer: TimelapseComposing {
         writer.startSession(atSourceTime: .zero)
 
         let outputFPS: Int32 = 30
-        let outroFrames = Int(Double(outputFPS) * 3.0)
+        let outroFrames = Int(Double(outputFPS) * TimelapseComposer.outroDuration)
         let base = UIImage(color: assets.canvas, size: renderSize) ?? UIImage()
         var presentationIndex: Int64 = 0
         for step in 0..<outroFrames {
             let t = CGFloat(step) / CGFloat(max(1, outroFrames - 1))
-            guard let frame = TimelapseComposer.outroFrame(base: base, t: t, assets: assets, size: renderSize, days: days) else { continue }
+            guard let frame = TimelapseComposer.outroFrame(base: base, t: t, assets: assets, size: renderSize) else { continue }
             while !input.isReadyForMoreMediaData { usleep(3000) }
             let buffer = try TimelapseComposer.pixelBuffer(for: frame, adaptor: adaptor, width: width, height: height)
             let time = CMTime(value: presentationIndex, timescale: outputFPS)
@@ -298,97 +319,73 @@ struct VideoClipComposer: TimelapseComposing {
         return mix
     }
 
-    /// Tarih/not/uygulama etiketi metinlerini CALayer overlay olarak ekler. Her
-    /// segmentin tarih katmanı, yalnızca o segmentin zaman aralığında görünür
-    /// olacak şekilde bir opacity anahtar-kare animasyonuyla gizlenir/gösterilir.
-    private static func makeAnimationTool(
-        segments: [Segment],
-        totalDuration: CMTime,
-        renderSize: CGSize,
-        settings: TimelapseExportSettings
-    ) -> AVVideoCompositionCoreAnimationTool? {
-        let overlay = settings.overlay
-        guard overlay.showDate || !overlay.note.isEmpty || settings.includesWatermark || overlay.showAppMark else {
-            return nil
+    private static func makePlate(
+        _ label: (text: NSAttributedString, frame: CGRect, background: CGRect, radius: CGFloat),
+        canvas: CGSize,
+        fill: UIColor
+    ) -> CIImage? {
+        let bounds = label.background.integral
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(size: bounds.size, format: format).image { context in
+            context.cgContext.translateBy(x: -bounds.minX, y: -bounds.minY)
+            fill.setFill()
+            UIBezierPath(roundedRect: label.background, cornerRadius: label.radius).fill()
+            label.text.draw(in: label.frame)
         }
-
-        let parentLayer = CALayer()
-        let videoLayer = CALayer()
-        parentLayer.frame = CGRect(origin: .zero, size: renderSize)
-        videoLayer.frame = parentLayer.frame
-        parentLayer.isGeometryFlipped = true
-        parentLayer.addSublayer(videoLayer)
-
-        let margin = renderSize.width * 0.03
-        let fontSize = renderSize.height * 0.022
-        let font = UIFont.monospacedSystemFont(ofSize: fontSize, weight: .semibold)
-
-        func makeTextLayer(_ string: String, corner: OverlayCorner, kern: CGFloat = 0) -> CALayer? {
-            guard !string.isEmpty else { return nil }
-            let attributes: [NSAttributedString.Key: Any] = [.font: font, .kern: kern]
-            let textSize = (string as NSString).size(withAttributes: attributes)
-            let origin = corner.origin(textSize: textSize, canvas: renderSize, margin: margin)
-            let layer = CATextLayer()
-            layer.string = NSAttributedString(string: string, attributes: [
-                .font: font,
-                .kern: kern,
-                .foregroundColor: UIColor.white.withAlphaComponent(0.9)
-            ])
-            layer.frame = CGRect(origin: origin, size: textSize)
-            layer.contentsScale = 3
-            layer.shadowColor = UIColor.black.cgColor
-            layer.shadowOpacity = 0.6
-            layer.shadowRadius = 4
-            layer.shadowOffset = CGSize(width: 0, height: 1)
-            return layer
+        return image.cgImage.map {
+            CIImage(cgImage: $0).transformed(by: CGAffineTransform(translationX: bounds.minX, y: canvas.height - bounds.maxY))
         }
+    }
+}
 
-        if overlay.showDate {
-            for segment in segments {
-                guard let date = segment.capturedAt,
-                      let layer = makeTextLayer(TimelapseComposer.dateFormatter.string(from: date), corner: overlay.datePosition)
-                else { continue }
-                layer.opacity = 0
-                let visible = CABasicAnimation(keyPath: "opacity")
-                visible.fromValue = 1
-                visible.toValue = 1
-                visible.beginTime = AVCoreAnimationBeginTimeAtZero + segment.timeRange.start.seconds
-                visible.duration = max(0.01, segment.timeRange.duration.seconds)
-                visible.fillMode = .both
-                visible.isRemovedOnCompletion = false
-                layer.add(visible, forKey: "showDuringSegment")
-                parentLayer.addSublayer(layer)
-            }
-        }
+private final class VideoLabelInstruction: NSObject, AVVideoCompositionInstructionProtocol, @unchecked Sendable {
+    let timeRange: CMTimeRange
+    let trackID: CMPersistentTrackID
+    let transform: CGAffineTransform
+    let sourceSize: CGSize
+    let labels: [CIImage]
+    let enablePostProcessing = true
+    let containsTweening = false
+    let passthroughTrackID = kCMPersistentTrackID_Invalid
+    var requiredSourceTrackIDs: [NSValue]? { [NSNumber(value: trackID)] }
 
-        if let noteLayer = makeTextLayer(overlay.note, corner: overlay.notePosition) {
-            parentLayer.addSublayer(noteLayer)
-        }
-        if settings.includesWatermark || overlay.showAppMark {
-            let attributes: [NSAttributedString.Key: Any] = [.font: font, .kern: 2]
-            let text = "FLAPSE"
-            let textSize = (text as NSString).size(withAttributes: attributes)
-            let markLayer = CATextLayer()
-            markLayer.string = NSAttributedString(string: text, attributes: [
-                .font: font,
-                .kern: 2,
-                .foregroundColor: UIColor.white.withAlphaComponent(0.9)
-            ])
-            markLayer.frame = CGRect(
-                x: renderSize.width - margin - textSize.width,
-                y: renderSize.height - margin - textSize.height,
-                width: textSize.width,
-                height: textSize.height
-            )
-            markLayer.contentsScale = 3
-            markLayer.shadowColor = UIColor.black.cgColor
-            markLayer.shadowOpacity = 0.6
-            markLayer.shadowRadius = 4
-            markLayer.shadowOffset = CGSize(width: 0, height: 1)
-            parentLayer.addSublayer(markLayer)
-        }
+    init(trackID: CMPersistentTrackID, timeRange: CMTimeRange, transform: CGAffineTransform,
+         sourceSize: CGSize, labels: [CIImage]) {
+        self.trackID = trackID
+        self.timeRange = timeRange
+        self.transform = transform
+        self.sourceSize = sourceSize
+        self.labels = labels
+    }
+}
 
-        return AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: videoLayer, in: parentLayer)
+final class VideoLabelCompositor: NSObject, AVVideoCompositing, Sendable {
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    var sourcePixelBufferAttributes: [String: any Sendable]? { requiredPixelBufferAttributesForRenderContext }
+    var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] {
+        [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+    }
+
+    func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
+
+    func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
+        guard let instruction = request.videoCompositionInstruction as? VideoLabelInstruction,
+              let source = request.sourceFrame(byTrackID: instruction.trackID),
+              let output = request.renderContext.newPixelBuffer() else {
+            request.finish(with: TimelapseComposerError.writerFailed)
+            return
+        }
+        let canvas = request.renderContext.size
+        let bounds = CGRect(origin: .zero, size: canvas)
+        let transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: instruction.sourceSize.height)
+            .concatenating(instruction.transform)
+            .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: canvas.height))
+        let video = CIImage(cvPixelBuffer: source).transformed(by: transform)
+        let frame = instruction.labels.reduce(video) { image, label in label.composited(over: image) }
+        context.render(frame.cropped(to: bounds), to: output, bounds: bounds, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        request.finish(withComposedVideoFrame: output)
     }
 }
 

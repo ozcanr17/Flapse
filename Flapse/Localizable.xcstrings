@@ -239,6 +239,7 @@
       }
     },
     "·" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -595,9 +596,6 @@
     "(%lld)" : {
       "shouldTranslate" : false
     },
-    "%@" : {
-      "shouldTranslate" : false
-    },
     "%@ — Flapse" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -949,6 +947,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已加入 %@"
+          }
+        }
+      }
+    },
+    "%@ ücretsiz" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ مجانًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kostenlos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ free"
+          }
+        }
+      }
+    },
+    "%@ ücretsiz, ardından %@ / %@. İptal edilmezse abonelik otomatik yenilenir. App Store’da yönetebilir veya iptal edebilirsin." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ مجانًا، ثم %@ / %@. يتجدد الاشتراك تلقائيًا ما لم تلغه. يمكنك إدارته أو إلغاؤه في App Store."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kostenlos, danach %@ / %@. Das Abo verlängert sich automatisch, sofern es nicht gekündigt wird. Im App Store verwalten oder kündigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ free, then %@ / %@. The subscription renews automatically unless cancelled. Manage or cancel in the App Store."
           }
         }
       }
@@ -1565,9 +1607,21 @@
           }
         },
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Location of %lld Photos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Location of %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Location of %lld photos"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -2982,125 +3036,8 @@
     "4:3" : {
       "shouldTranslate" : false
     },
-    "4K, filigransız export" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تصدير 4K بدون علامة مائية"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K-Export ohne Wasserzeichen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K, watermark-free export"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportación 4K sin marca de agua"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export 4K sans filigrane"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K, वॉटरमार्क-रहित एक्सपोर्ट"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekspor 4K tanpa watermark"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K, esportazione senza filigrana"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K・ウォーターマークなし書き出し"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K 워터마크 없는 내보내기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K, export zonder watermerk"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eksport w 4K bez znaku wodnego"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportação 4K sem marca d'água"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Экспорт в 4K без водяного знака"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K, export utan vattenstämpel"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งออก 4K ไม่มีลายน้ำ"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xuất 4K, không có watermark"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K 无水印导出"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K、無浮水印匯出"
-          }
-        }
-      }
-    },
     "7 Gün Ücretsiz Başla" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -3579,6 +3516,7 @@
       }
     },
     "Abonelikler 7 günlük ücretsiz denemeyle başlar; deneme bitmeden en az 24 saat önce iptal etmezsen abonelik otomatik başlar ve dönem sonunda yenilenir. Ücret Apple Kimliği hesabından tahsil edilir. Ömür boyu seçenek tek seferlik bir satın alımdır. Aboneliğini App Store hesap ayarlarından yönetebilir veya iptal edebilirsin." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -5111,6 +5049,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首頁"
+          }
+        }
+      }
+    },
+    "Apple hesabında Flapse erişimini kaldır" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ألغِ وصول Flapse في حساب Apple"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse-Zugriff im Apple Account widerrufen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke Flapse access in your Apple Account"
           }
         }
       }
@@ -9499,6 +9459,9 @@
         }
       }
     },
+    "Bu arşiv daha önce içe aktarıldı." : {
+
+    },
     "Bu çekim kalıcı olarak silinsin mi?" : {
       "localizations" : {
         "ar" : {
@@ -9613,6 +9576,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "永久刪除此鏡頭？"
+          }
+        }
+      }
+    },
+    "Bu ekranı kapatabilirsin. Video hazır olduğunda Projeler’den açıp kaydedebilirsin." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك إغلاق هذه الشاشة. عندما يصبح الفيديو جاهزًا، افتحه من المشاريع واحفظه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesen Bildschirm schließen. Öffne das fertige Video unter Projekte, um es zu sichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can close this screen. When your video is ready, open it from Projects to save it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cerrar esta pantalla. Cuando el vídeo esté listo, ábrelo en Proyectos para guardarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux fermer cet écran. Une fois la vidéo prête, ouvre-la depuis Projets pour l’enregistrer."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप यह स्क्रीन बंद कर सकते हैं। वीडियो तैयार होने पर उसे प्रोजेक्ट से खोलकर सहेजें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda dapat menutup layar ini. Saat video siap, buka melalui Proyek untuk menyimpannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi chiudere questa schermata. Quando il video è pronto, aprilo da Progetti per salvarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この画面は閉じてもかまいません。動画が完成したら、プロジェクトから開いて保存できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 화면을 닫아도 됩니다. 동영상이 준비되면 프로젝트에서 열어 저장하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kunt dit scherm sluiten. Open de video zodra die klaar is vanuit Projecten om deze op te slaan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz zamknąć ten ekran. Gdy film będzie gotowy, otwórz go w Projektach i zapisz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode fechar esta tela. Quando o vídeo estiver pronto, abra-o em Projetos para salvá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот экран можно закрыть. Когда видео будет готово, откройте его в проектах и сохраните."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan stänga den här vyn. När videon är klar kan du öppna den i Projekt och spara den."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณสามารถปิดหน้าจอนี้ได้ เมื่อวิดีโอพร้อมแล้ว ให้เปิดจากโปรเจ็กต์เพื่อบันทึก"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn có thể đóng màn hình này. Khi video sẵn sàng, hãy mở từ Dự án để lưu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以关闭此页面。视频完成后，从项目中打开并保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以關閉此畫面。影片完成後，從專案中開啟並儲存。"
           }
         }
       }
@@ -10090,6 +10171,9 @@
           }
         }
       }
+    },
+    "Bu karenin geçişi" : {
+
     },
     "Bu klibin dosyası cihazda bulunamadı." : {
       "extractionState" : "manual",
@@ -16730,120 +16814,120 @@
         }
       }
     },
-    "Filigranı kaldır, 4K'ya geç — Pro" : {
+    "Filigranı kaldır, yüksek çözünürlükte dışa aktar — Pro" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أزل العلامة المائية وانتقل إلى 4K — Pro"
+            "value" : "أزل العلامة المائية وصدّر بدقة عالية — Pro"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wasserzeichen entfernen, auf 4K wechseln — Pro"
+            "value" : "Wasserzeichen entfernen und hochauflösend exportieren — Pro"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove the watermark, go 4K — Pro"
+            "value" : "Remove the watermark and export in high resolution — Pro"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita la marca de agua, pasa a 4K — Pro"
+            "value" : "Quita la marca de agua y exporta en alta resolución — Pro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retire le filigrane, passe en 4K — Pro"
+            "value" : "Retire le filigrane et exporte en haute résolution — Pro"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "वॉटरमार्क हटाएं, 4K पाएं — Pro"
+            "value" : "वॉटरमार्क हटाएं और उच्च रिज़ॉल्यूशन में एक्सपोर्ट करें — Pro"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hapus tanda air, gunakan 4K — Pro"
+            "value" : "Hapus tanda air dan ekspor dalam resolusi tinggi — Pro"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimuovi la filigrana, passa a 4K — Pro"
+            "value" : "Rimuovi la filigrana ed esporta ad alta risoluzione — Pro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウォーターマークを外して 4K へ — Pro"
+            "value" : "ウォーターマークを外して高解像度で書き出す — Pro"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "워터마크 제거, 4K로 — Pro"
+            "value" : "워터마크를 제거하고 고해상도로 내보내기 — Pro"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijder het watermerk, ga 4K — Pro"
+            "value" : "Verwijder het watermerk en exporteer in hoge resolutie — Pro"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usuń znak wodny, przejdź na 4K — Pro"
+            "value" : "Usuń znak wodny i eksportuj w wysokiej rozdzielczości — Pro"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remova a marca d'água, mude para 4K — Pro"
+            "value" : "Remova a marca d’água e exporte em alta resolução — Pro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Уберите водяной знак, перейдите на 4K — Pro"
+            "value" : "Уберите водяной знак и экспортируйте в высоком разрешении — Pro"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta bort vattenstämpeln, gå 4K — Pro"
+            "value" : "Ta bort vattenstämpeln och exportera i hög upplösning — Pro"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ลบลายน้ำ ไปที่ 4K — Pro"
+            "value" : "ลบลายน้ำและส่งออกความละเอียดสูง — Pro"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa watermark, nâng lên 4K — Pro"
+            "value" : "Xóa hình mờ và xuất ở độ phân giải cao — Pro"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "去除水印，升级 4K — Pro"
+            "value" : "移除水印并以高分辨率导出 — Pro"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除浮水印，前往 4K — 專業版"
+            "value" : "移除浮水印並以高解析度匯出 — Pro"
           }
         }
       }
@@ -17085,6 +17169,7 @@
       }
     },
     "Fiyort" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -17316,6 +17401,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flapse"
+          }
+        }
+      }
+    },
+    "Flapse ile hazırlandı" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صُنع باستخدام Flapse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt mit Flapse"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with Flapse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hecho con Flapse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créé avec Flapse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse से बनाया गया"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuat dengan Flapse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creato con Flapse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapseで作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse로 제작"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemaakt met Flapse"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stworzone za pomocą Flapse"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criado com Flapse"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создано в Flapse"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjort med Flapse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างด้วย Flapse"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Được tạo bằng Flapse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Flapse 制作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Flapse 製作"
           }
         }
       }
@@ -20649,6 +20852,7 @@
       }
     },
     "Fotoğrafların iCloud'a kaydediliyor; aynı hesapla giren her cihazda geri gelir." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -21002,6 +21206,124 @@
         }
       }
     },
+    "Gece İrisi" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سوسن الليل"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtiris"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night Iris"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iris nocturno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iris de nuit"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रात का आइरिस"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iris Malam"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iris notturno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜のアイリス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밤의 아이리스"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtiris"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nocny irys"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Íris noturna"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ночной ирис"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nattiris"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไอริสยามค่ำ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diên vĩ đêm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜色鸢尾"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜色鳶尾"
+          }
+        }
+      }
+    },
     "Geçiş" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21120,6 +21442,12 @@
           }
         }
       }
+    },
+    "Geçişi bir video karesi öne al" : {
+
+    },
+    "Geçişi bir video karesi sonraya al" : {
+
     },
     "Geri Al" : {
       "localizations" : {
@@ -23181,6 +23509,7 @@
       }
     },
     "Grafit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -23294,6 +23623,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "石墨色"
+          }
+        }
+      }
+    },
+    "Gül Kurusu" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وردي معتّق"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altrosa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dusty Rose"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa empolvado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vieux rose"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धूमिल गुलाबी"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mawar Redup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa cipria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダスティローズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더스티 로즈"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oudroze"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pudrowy róż"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa antigo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пыльная роза"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dovrosa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กุหลาบหม่น"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồng phấn trầm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雾粉玫瑰"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "霧粉玫瑰"
           }
         }
       }
@@ -24953,6 +25400,12 @@
         }
       }
     },
+    "Güvenilir ritim bulunamadı. Ritim senkronunu kapat veya başka bir ses dosyası seç." : {
+
+    },
+    "Güvenilir vuruş bulunamadı. Sesi elle hizalayabilirsin." : {
+
+    },
     "Haftalık" : {
       "localizations" : {
         "ar" : {
@@ -26271,16 +26724,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內建曲目"
-          }
-        }
-      }
-    },
-    "İlk kareni çek veya Fotoğraflar’dan ekle." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take your first photo or add one from Photos."
           }
         }
       }
@@ -29475,6 +29918,7 @@
       }
     },
     "İlk 7 gün ücretsiz" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -29706,6 +30150,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始你的第一個故事"
+          }
+        }
+      }
+    },
+    "İlk kareni çek veya Fotoğraflar’dan ekle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take your first photo or add one from Photos."
           }
         }
       }
@@ -31136,6 +31590,7 @@
       }
     },
     "Kâğıt" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -32442,6 +32897,7 @@
       }
     },
     "Karanlık Oda" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -33386,6 +33842,9 @@
           }
         }
       }
+    },
+    "Kareler" : {
+
     },
     "Kareler birleştiriliyor…" : {
       "extractionState" : "stale",
@@ -34695,6 +35154,9 @@
         }
       }
     },
+    "Kaydedilen timelapse dosyaları oluşturuldukları cihazda saklanır." : {
+
+    },
     "Kaydedilenler" : {
       "localizations" : {
         "ar" : {
@@ -35170,6 +35632,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止錄製"
+          }
+        }
+      }
+    },
+    "Kayısı Kremi" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريمة المشمش"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprikosencreme"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apricot Cream"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crema de albaricoque"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crème d’abricot"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खुबानी क्रीम"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krim Aprikot"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crema di albicocca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリコットクリーム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "살구 크림"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrikozencrème"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krem morelowy"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creme de damasco"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Абрикосовый крем"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprikoskräm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครีมแอปริคอต"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kem mơ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "杏子奶霜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "杏桃奶霜"
           }
         }
       }
@@ -38161,121 +38741,120 @@
         }
       }
     },
-    "Made with Flapse" : {
-      "extractionState" : "stale",
+    "Lavanta Sisi" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صُنع باستخدام Flapse"
+            "value" : "ضباب الخزامى"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstellt mit Flapse"
+            "value" : "Lavendelnebel"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Made with Flapse"
+            "value" : "Lavender Mist"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hecho con Flapse"
+            "value" : "Bruma de lavanda"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créé avec Flapse"
+            "value" : "Brume de lavande"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flapse से बनाया गया"
+            "value" : "लैवेंडर की धुंध"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dibuat dengan Flapse"
+            "value" : "Kabut Lavender"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Made with Flapse"
+            "value" : "Nebbia di lavanda"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flapseで作成"
+            "value" : "ラベンダーミスト"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flapse로 제작"
+            "value" : "라벤더 안개"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemaakt met Flapse"
+            "value" : "Lavendelmist"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stworzone za pomocą Flapse"
+            "value" : "Lawendowa mgła"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criado com Flapse"
+            "value" : "Névoa de lavanda"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создано в Flapse"
+            "value" : "Лавандовая дымка"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gjort med Flapse"
+            "value" : "Lavendeldimma"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้างด้วย Flapse"
+            "value" : "หมอกลาเวนเดอร์"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Được tạo bằng Flapse"
+            "value" : "Sương oải hương"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由 Flapse 制作"
+            "value" : "薰衣草薄雾"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Made with Flapse"
+            "value" : "薰衣草薄霧"
           }
         }
       }
@@ -38754,6 +39333,9 @@
           }
         }
       }
+    },
+    "Manuel senkronu sıfırla" : {
+
     },
     "Mekân & Dekorasyon" : {
       "localizations" : {
@@ -39588,6 +40170,9 @@
         }
       }
     },
+    "Müziğin başlangıcı" : {
+
+    },
     "Müzik" : {
       "localizations" : {
         "ar" : {
@@ -39942,6 +40527,124 @@
         }
       }
     },
+    "Nane Yaprağı" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورقة نعناع"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minzblatt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint Leaf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoja de menta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuille de menthe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पुदीने की पत्ती"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daun Mint"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foglia di menta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミントリーフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민트 잎"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muntblad"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liść mięty"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folha de hortelã"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лист мяты"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Myntablad"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใบสะระแหน่"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lá bạc hà"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄荷叶"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄荷葉"
+          }
+        }
+      }
+    },
     "Ne oldu? Hangi adımlardan sonra karşılaştın?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40068,6 +40771,7 @@
       }
     },
     "Negatif" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -42792,6 +43496,9 @@
         }
       }
     },
+    "Oynat" : {
+
+    },
     "Özel Palet" : {
       "localizations" : {
         "ar" : {
@@ -43261,6 +43968,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享"
+          }
+        }
+      }
+    },
+    "Paylaşım metni" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نص المشاركة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text zum Teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share caption"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto para compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte de partage"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेयर कैप्शन"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keterangan untuk dibagikan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo da condividere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有用キャプション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 문구"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltekst"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekst do udostępnienia"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legenda para partilhar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст для публикации"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text för delning"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความสำหรับแชร์"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chú thích chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享文案"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享文案"
           }
         }
       }
@@ -44919,6 +45744,832 @@
         }
       }
     },
+    "Proje Son Silinenler’e taşınsın mı?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل المشروع إلى المحذوفة مؤخرًا؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt nach „Zuletzt gelöscht“ verschieben?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move project to Recently Deleted?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mover el proyecto a Eliminados recientemente?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer le projet vers Supprimés récemment ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोजेक्ट को हाल में हटाए गए में ले जाएँ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pindahkan proyek ke Baru Dihapus?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spostare il progetto in Eliminati di recente?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトを「最近削除した項目」に移動しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트를 최근 삭제된 항목으로 이동할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project verplaatsen naar Recent verwijderd?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieść projekt do Ostatnio usuniętych?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover o projeto para Apagados recentemente?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить проект в «Недавно удалённые»?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta projektet till Senast raderade?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย้ายโปรเจกต์ไปที่ลบล่าสุดหรือไม่"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển dự án vào Đã xóa gần đây?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将项目移到“最近删除”？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將專案移到「最近刪除」？"
+          }
+        }
+      }
+    },
+    "Proje ve fotoğraflar iCloud ile eşitlenir. Video klipler ve kaydedilen timelapse dosyaları bu cihazda saklanır." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتم مزامنة المشاريع والصور عبر iCloud. تبقى مقاطع الفيديو وملفات التصوير المتتابع المحفوظة على هذا الجهاز."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekte und Fotos werden über iCloud synchronisiert. Videoclips und gespeicherte Zeitraffer bleiben auf diesem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects and photos sync through iCloud. Video clips and saved timelapse files stay on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los proyectos y las fotos se sincronizan con iCloud. Los clips y los archivos de timelapse guardados permanecen en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les projets et les photos se synchronisent via iCloud. Les clips et les fichiers timelapse enregistrés restent sur cet appareil."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोजेक्ट और फ़ोटो iCloud से सिंक होते हैं। वीडियो क्लिप और सहेजी गई टाइमलैप्स फ़ाइलें इसी डिवाइस पर रहती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyek dan foto disinkronkan melalui iCloud. Klip video dan file timelapse yang disimpan tetap di perangkat ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progetti e foto si sincronizzano tramite iCloud. I clip video e i file timelapse salvati restano su questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトと写真はiCloudで同期されます。動画クリップと保存済みのタイムラプスファイルはこのデバイスに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트와 사진은 iCloud로 동기화됩니다. 동영상 클립과 저장된 타임랩스 파일은 이 기기에 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projecten en foto’s worden via iCloud gesynchroniseerd. Videoclips en opgeslagen timelapsebestanden blijven op dit apparaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekty i zdjęcia synchronizują się przez iCloud. Klipy wideo i zapisane pliki timelapse pozostają na tym urządzeniu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os projetos e as fotos são sincronizados pelo iCloud. Os clipes de vídeo e os arquivos de timelapse salvos ficam neste dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проекты и фотографии синхронизируются через iCloud. Видеоклипы и сохранённые таймлапсы остаются на этом устройстве."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt och foton synkas via iCloud. Videoklipp och sparade timelapsefiler stannar på den här enheten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรเจ็กต์และรูปภาพซิงค์ผ่าน iCloud คลิปวิดีโอและไฟล์ไทม์แลปส์ที่บันทึกไว้จะอยู่ในอุปกรณ์นี้"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dự án và ảnh được đồng bộ qua iCloud. Các clip video và tệp timelapse đã lưu vẫn nằm trên thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目和照片通过 iCloud 同步。视频片段和已保存的延时摄影文件保留在此设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案和照片會透過 iCloud 同步。影片片段和已儲存的縮時攝影檔案會留在此裝置上。"
+          }
+        }
+      }
+    },
+    "Uzun arka plan işlemleri" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المهام الطويلة في الخلفية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Hintergrundaufgaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long background renders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renderizado prolongado en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendus longs en arrière-plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैकग्राउंड में लंबे रेंडर"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Render lama di latar belakang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Render lunghi in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長時間のバックグラウンド処理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "긴 백그라운드 렌더링"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange renders op de achtergrond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Długie renderowanie w tle"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renderizações longas em segundo plano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Долгий рендеринг в фоне"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Långa renderingar i bakgrunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรนเดอร์นานในเบื้องหลัง"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết xuất lâu trong nền"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长时间后台渲染"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長時間背景算圖"
+          }
+        }
+      }
+    },
+    "Varsayılan olarak sistem kartı gösterilmez. Bu seçenek uzun timelapse'lere daha fazla arka plan süresi isteyebilir; iOS bir ilerleme kartı gösterebilir. Süre dolarsa Flapse'e döndüğünde işlem yeniden başlar." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تظهر بطاقة النظام افتراضيًا. قد يطلب هذا الخيار وقتًا أطول في الخلفية وقد يعرض iOS بطاقة تقدّم. إذا انتهت المهلة، تبدأ العملية من جديد عند العودة إلى Flapse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardmäßig erscheint keine Systemkarte. Diese Option kann mehr Hintergrundzeit anfordern; iOS kann eine Fortschrittskarte anzeigen. Läuft die Zeit ab, startet der Vorgang bei der Rückkehr zu Flapse neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By default, no system progress card appears. This option can request more background time for long timelapses, and iOS may show a progress card. If time runs out, rendering restarts when you return to Flapse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por defecto no se muestra ninguna tarjeta del sistema. Esta opción puede solicitar más tiempo en segundo plano; iOS puede mostrar una tarjeta de progreso. Si se agota el tiempo, el renderizado vuelve a empezar al regresar a Flapse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut, aucune carte système ne s’affiche. Cette option peut demander plus de temps en arrière-plan et iOS peut afficher une carte de progression. À l’expiration du délai, le rendu redémarre au retour dans Flapse."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट रूप से सिस्टम कार्ड नहीं दिखता। यह विकल्प बैकग्राउंड में ज़्यादा समय माँग सकता है और iOS प्रगति कार्ड दिखा सकता है। समय खत्म होने पर Flapse में लौटते ही रेंडर फिर शुरू होता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secara default, kartu sistem tidak muncul. Opsi ini dapat meminta waktu tambahan di latar belakang dan iOS dapat menampilkan kartu progres. Jika waktu habis, render dimulai ulang saat kembali ke Flapse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per impostazione predefinita non compare alcuna scheda di sistema. Questa opzione può richiedere più tempo in background e iOS può mostrare una scheda di avanzamento. Allo scadere del tempo, il rendering riparte quando torni in Flapse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常はシステムカードを表示しません。この設定をオンにするとバックグラウンド処理時間を延長できる場合があり、iOSが進行状況カードを表示することがあります。時間切れになった場合は、Flapseに戻ると処理を再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본적으로 시스템 카드는 표시되지 않습니다. 이 옵션은 백그라운드 시간을 더 요청할 수 있으며 iOS가 진행률 카드를 표시할 수 있습니다. 시간이 만료되면 Flapse로 돌아올 때 렌더링이 다시 시작됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaard verschijnt er geen systeemkaart. Deze optie kan extra achtergrondtijd aanvragen; iOS kan dan een voortgangskaart tonen. Als de tijd verloopt, start de render opnieuw zodra je terugkeert naar Flapse."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślnie nie pojawia się karta systemowa. Ta opcja może poprosić o więcej czasu w tle, a iOS może wyświetlić kartę postępu. Jeśli czas upłynie, renderowanie zacznie się od nowa po powrocie do Flapse."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por padrão, nenhum cartão do sistema é exibido. Esta opção pode solicitar mais tempo em segundo plano e o iOS pode exibir um cartão de progresso. Se o tempo acabar, a renderização recomeça ao voltar ao Flapse."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию системная карточка не появляется. Эта настройка может запросить больше времени в фоне, а iOS может показать карточку прогресса. Если время истечёт, рендеринг начнётся заново при возвращении в Flapse."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Som standard visas inget systemkort. Det här alternativet kan begära mer tid i bakgrunden och iOS kan visa ett förloppskort. Om tiden tar slut startas renderingen om när du återvänder till Flapse."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตามค่าเริ่มต้นจะไม่แสดงการ์ดระบบ ตัวเลือกนี้อาจขอเวลาในเบื้องหลังเพิ่ม และ iOS อาจแสดงการ์ดความคืบหน้า หากหมดเวลา การเรนเดอร์จะเริ่มใหม่เมื่อกลับเข้า Flapse"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định không hiển thị thẻ hệ thống. Tùy chọn này có thể yêu cầu thêm thời gian chạy nền và iOS có thể hiện thẻ tiến trình. Nếu hết thời gian, quá trình kết xuất sẽ bắt đầu lại khi bạn quay về Flapse."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认不显示系统卡片。此选项可申请更长的后台时间，iOS 可能显示进度卡片。如果超时，返回 Flapse 后会重新开始渲染。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設不顯示系統卡片。此選項可要求延長背景處理時間，iOS 可能顯示進度卡片。若逾時，返回 Flapse 後將重新開始算圖。"
+          }
+        }
+      }
+    },
+    "iCloud tercihini uygulamak için Flapse'i kapatıp yeniden aç." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أغلق Flapse وأعد فتحه لتطبيق إعداد iCloud."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe Flapse und öffne die App erneut, um die iCloud-Einstellung anzuwenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close and reopen Flapse to apply your iCloud preference."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra y vuelve a abrir Flapse para aplicar la preferencia de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez puis rouvrez Flapse pour appliquer votre préférence iCloud."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud की पसंद लागू करने के लिए Flapse बंद करके फिर खोलें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup dan buka kembali Flapse untuk menerapkan pengaturan iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi e riapri Flapse per applicare la preferenza iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudの設定を適用するにはFlapseを閉じて開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 설정을 적용하려면 Flapse를 닫았다가 다시 여세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit Flapse en open de app opnieuw om je iCloud-voorkeur toe te passen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij i otwórz ponownie Flapse, aby zastosować ustawienie iCloud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche e reabra o Flapse para aplicar a preferência do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте и снова откройте Flapse, чтобы применить настройку iCloud."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stäng och öppna Flapse igen för att tillämpa iCloud-inställningen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดแล้วเปิด Flapse ใหม่เพื่อใช้การตั้งค่า iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng và mở lại Flapse để áp dụng tùy chọn iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭并重新打开 Flapse 以应用 iCloud 设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並重新開啟 Flapse，以套用 iCloud 設定。"
+          }
+        }
+      }
+    },
+    "iCloud deposu yapılandırıldı; bu, eşitlemenin tamamlandığı anlamına gelmez." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم إعداد مساحة iCloud، لكن هذا لا يعني اكتمال المزامنة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der iCloud-Speicher ist eingerichtet. Das bedeutet nicht, dass die Synchronisierung abgeschlossen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud storage is configured. This does not mean syncing has finished."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento de iCloud está configurado, pero eso no significa que la sincronización haya terminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage iCloud est configuré. Cela ne signifie pas que la synchronisation est terminée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud स्टोरेज सेट है। इसका मतलब यह नहीं कि सिंक पूरा हो गया है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan iCloud telah dikonfigurasi. Ini tidak berarti sinkronisasi telah selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spazio iCloud è configurato. Questo non significa che la sincronizzazione sia terminata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudストレージは設定済みです。同期が完了したことを示すものではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 저장 공간이 구성되었습니다. 동기화가 완료되었다는 뜻은 아닙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-opslag is geconfigureerd. Dat betekent niet dat de synchronisatie is voltooid."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pamięć iCloud jest skonfigurowana. Nie oznacza to zakończenia synchronizacji."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento no iCloud está configurado. Isso não significa que a sincronização terminou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранилище iCloud настроено. Это не означает, что синхронизация завершена."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-lagringen är konfigurerad. Det betyder inte att synkningen är klar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งค่าพื้นที่จัดเก็บ iCloud แล้ว แต่ไม่ได้หมายความว่าซิงค์เสร็จแล้ว"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cấu hình bộ nhớ iCloud. Điều này không có nghĩa là quá trình đồng bộ đã hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 存储已配置，但不表示同步已完成。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 儲存空間已設定，但不代表同步已完成。"
+          }
+        }
+      }
+    },
+    "Kişisel iCloud eşitlemesi bu açılışta etkin değil." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزامنة الشخصية مع iCloud غير نشطة في هذه الجلسة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die private iCloud-Synchronisierung ist in dieser Sitzung nicht aktiv."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal iCloud sync is not active in this session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización personal de iCloud no está activa en esta sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation iCloud personnelle est inactive pour cette session."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सत्र में व्यक्तिगत iCloud सिंक चालू नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinkronisasi iCloud pribadi tidak aktif dalam sesi ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione iCloud personale non è attiva in questa sessione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションでは個人のiCloud同期は有効ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션에서는 개인 iCloud 동기화가 활성화되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persoonlijke iCloud-synchronisatie is niet actief in deze sessie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prywatna synchronizacja iCloud jest nieaktywna w tej sesji."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização pessoal do iCloud não está ativa nesta sessão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом сеансе личная синхронизация iCloud не активна."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personlig iCloud-synkning är inte aktiv under den här sessionen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การซิงค์ iCloud ส่วนตัวยังไม่ทำงานในเซสชันนี้"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ iCloud cá nhân không hoạt động trong phiên này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话未启用个人 iCloud 同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段未啟用個人 iCloud 同步。"
+          }
+        }
+      }
+    },
     "Proje ve içindeki tüm çekimler kalıcı olarak silinsin mi?" : {
       "localizations" : {
         "ar" : {
@@ -45746,6 +47397,12 @@
           }
         }
       }
+    },
+    "Ritim zaman çizelgesi" : {
+
+    },
+    "Ritim Zaman Çizelgesi" : {
+
     },
     "Ritme senkronla" : {
       "localizations" : {
@@ -46693,6 +48350,7 @@
       }
     },
     "Sağ üstteki kamera düğmesiyle ilk çekimini ekle." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -46811,6 +48469,7 @@
       }
     },
     "Sahil" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -47285,6 +48944,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢復購買"
+          }
+        }
+      }
+    },
+    "Satın alma onay bekliyor. Onaylandığında Pro erişimi açılır." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الشراء بانتظار الموافقة. سيتاح Pro بعد الموافقة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf wartet auf eine Genehmigung. Danach wird Pro freigeschaltet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase awaiting approval. Pro access unlocks once it’s approved."
           }
         }
       }
@@ -48468,6 +50149,9 @@
           }
         }
       }
+    },
+    "Sesi kaydırarak karelerle hizala" : {
+
     },
     "Sil" : {
       "localizations" : {
@@ -50004,120 +51688,120 @@
         }
       }
     },
-    "Sınırsız proje, 4K filigransız export" : {
+    "Sınırsız proje, filigransız ve yüksek çözünürlüklü dışa aktarma" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مشاريع غير محدودة وتصدير 4K بدون علامة مائية"
+            "value" : "مشاريع غير محدودة وتصدير عالي الدقة بدون علامة مائية"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unbegrenzte Projekte, 4K-Export ohne Wasserzeichen"
+            "value" : "Unbegrenzte Projekte, hochauflösender Export ohne Wasserzeichen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited projects, watermark-free 4K export"
+            "value" : "Unlimited projects, high-resolution export without a watermark"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proyectos ilimitados, exportación 4K sin marca de agua"
+            "value" : "Proyectos ilimitados y exportación de alta resolución sin marca de agua"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Projets illimités, export 4K sans filigrane"
+            "value" : "Projets illimités, export haute résolution sans filigrane"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "असीमित प्रोजेक्ट, 4K वॉटरमार्क-रहित एक्सपोर्ट"
+            "value" : "असीमित प्रोजेक्ट, बिना वॉटरमार्क के उच्च-रिज़ॉल्यूशन एक्सपोर्ट"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proyek tak terbatas, ekspor 4K tanpa watermark"
+            "value" : "Proyek tak terbatas, ekspor resolusi tinggi tanpa tanda air"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Progetti illimitati, esportazione 4K senza filigrana"
+            "value" : "Progetti illimitati, esportazione ad alta risoluzione senza filigrana"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロジェクト無制限、4K ウォーターマークなし書き出し"
+            "value" : "プロジェクト無制限、高解像度・ウォーターマークなしの書き出し"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "무제한 프로젝트, 4K 워터마크 없는 내보내기"
+            "value" : "무제한 프로젝트, 워터마크 없는 고해상도 내보내기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onbeperkte projecten, 4K export zonder watermerk"
+            "value" : "Onbeperkte projecten, export met hoge resolutie zonder watermerk"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieograniczone projekty, eksport 4K bez znaku wodnego"
+            "value" : "Nieograniczone projekty, eksport w wysokiej rozdzielczości bez znaku wodnego"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Projetos ilimitados, exportação 4K sem marca d'água"
+            "value" : "Projetos ilimitados, exportação de alta resolução sem marca d’água"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Безлимитные проекты, экспорт 4K без водяного знака"
+            "value" : "Безлимитные проекты, экспорт в высоком разрешении без водяного знака"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obegränsade projekt, export i 4K utan vattenstämpel"
+            "value" : "Obegränsade projekt, högupplöst export utan vattenstämpel"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โครงการไม่จำกัด ส่งออก 4K ไม่มีลายน้ำ"
+            "value" : "โปรเจกต์ไม่จำกัดและส่งออกความละเอียดสูงแบบไม่มีลายน้ำ"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dự án không giới hạn, xuất 4K không dấu mờ"
+            "value" : "Không giới hạn dự án, xuất độ phân giải cao không có hình mờ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无限项目，4K 无水印导出"
+            "value" : "项目不限，无水印高分辨率导出"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無限個項目，無浮水印4K導出"
+            "value" : "不限專案數，無浮水印高解析度匯出"
           }
         }
       }
@@ -50712,6 +52396,9 @@
           }
         }
       }
+    },
+    "Son kareleri yavaşlat" : {
+
     },
     "Son kullanılanlar" : {
       "localizations" : {
@@ -53324,6 +55011,7 @@
       }
     },
     "Timelapse hazırlanıyor…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -55212,6 +56900,28 @@
         }
       }
     },
+    "Ücretsiz denemeyi başlat" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابدأ التجربة المجانية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos testen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Free Trial"
+          }
+        }
+      }
+    },
     "Ücretsiz sınır doldu — devam için Pro" : {
       "localizations" : {
         "ar" : {
@@ -56399,124 +58109,6 @@
         }
       }
     },
-    "Uygulamadan çıksan da oluşturma sürer; biten video Kaydedilenler'e düşer." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يستمر الإنشاء حتى لو خرجت من التطبيق، وسيظهر الفيديو الجاهز في المحفوظات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Erstellung läuft weiter, auch wenn du die App verlässt; das fertige Video landet unter „Gesichert“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendering continues even if you leave the app; the finished video lands in Saved."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aunque salgas de la app, la creación continúa; el vídeo terminado aparecerá en Guardados."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La création continue même si tu quittes l'app ; la vidéo terminée arrive dans Enregistrés."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐप से बाहर जाने पर भी बनना जारी रहता है; तैयार वीडियो सहेजे गए में आ जाता है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendering tetap berlanjut walaupun Anda meninggalkan aplikasi; video yang selesai akan tersimpan di Tersimpan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il rendering continua anche se esci dall'app; il video finito arriva in Salvati."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリを閉じても作成は続行され、完成した動画は保存済みに追加されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앱을 나가도 계속 만들어져요. 완성된 영상은 보관함에 저장돼요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendering gaat door, zelfs als je de app verlaat; de voltooide video wordt opgeslagen in Opgeslagen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renderowanie trwa nawet po opuszczeniu aplikacji; gotowy film trafia do Zapisane."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A criação continua mesmo se você sair do app; o vídeo pronto vai para Salvos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Создание продолжится, даже если выйдешь из приложения; готовое видео появится в «Сохранённом»."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendering fortsätter även om du lämnar appen; den färdiga videon hamnar i Sparade."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การเรนเดอร์จะดำเนินต่อแม้ว่าคุณจะออกจากแอป; วิดีโอที่เสร็จแล้วจะถูกเก็บใน บันทึกแล้ว"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quá trình kết xuất tiếp tục ngay cả khi bạn rời khỏi ứng dụng; video hoàn chỉnh sẽ được lưu trong Đã lưu."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使退出应用，生成也会继续；完成的视频会出现在“已存”中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使您離開應用，渲染也會繼續；完成的影片將出現在「已儲存」中。"
-          }
-        }
-      }
-    },
     "Var" : {
       "localizations" : {
         "ar" : {
@@ -56989,6 +58581,9 @@
           }
         }
       }
+    },
+    "Video bu cihazda bulunamadı" : {
+
     },
     "Video bulunamadı" : {
       "extractionState" : "manual",
@@ -57831,6 +59426,9 @@
         }
       }
     },
+    "Video konumu" : {
+
+    },
     "Video oluşturulamadı: %@" : {
       "localizations" : {
         "ar" : {
@@ -58067,6 +59665,22 @@
         }
       }
     },
+    "Video tamamlanmadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video did not finish"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video tamamlanmadı"
+          }
+        }
+      }
+    },
     "Videolardan Oluştur" : {
       "localizations" : {
         "ar" : {
@@ -58186,6 +59800,7 @@
       }
     },
     "Videon oluşturuldu, kaydetmeyi unutma." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -60087,6 +61702,124 @@
         }
       }
     },
+    "Yeşil Çay" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شاي أخضر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grüner Tee"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green Tea"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Té verde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thé vert"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हरी चाय"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teh Hijau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tè verde"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グリーンティー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "녹차"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groene thee"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielona herbata"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chá verde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зелёный чай"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grönt te"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชาเขียว"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trà xanh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绿茶"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "綠茶"
+          }
+        }
+      }
+    },
     "Yok" : {
       "localizations" : {
         "ar" : {
@@ -60201,6 +61934,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "否"
+          }
+        }
+      }
+    },
+    "Yüksek çözünürlüklü, filigransız dışa aktarma" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تصدير عالي الدقة بدون علامة مائية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochauflösender Export ohne Wasserzeichen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High-resolution export without a watermark"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportación de alta resolución sin marca de agua"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export haute résolution sans filigrane"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिना वॉटरमार्क के उच्च-रिज़ॉल्यूशन एक्सपोर्ट"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekspor resolusi tinggi tanpa tanda air"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportazione ad alta risoluzione senza filigrana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高解像度・ウォーターマークなしの書き出し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "워터마크 없는 고해상도 내보내기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export met hoge resolutie zonder watermerk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksport w wysokiej rozdzielczości bez znaku wodnego"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportação de alta resolução sem marca d’água"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт в высоком разрешении без водяного знака"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Högupplöst export utan vattenstämpel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกความละเอียดสูงแบบไม่มีลายน้ำ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất độ phân giải cao không có hình mờ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无水印高分辨率导出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無浮水印高解析度匯出"
           }
         }
       }

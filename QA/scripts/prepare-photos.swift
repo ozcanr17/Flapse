@@ -24,7 +24,8 @@ func prepare() throws {
         throw CocoaError(.fileReadCorruptFile)
     }
     let dataset = args[2]
-    let landscape = args.count == 6 && args[5] == "landscape"
+    let variant = args.count == 6 ? args[5] : ""
+    let landscape = variant == "landscape"
     let output = URL(fileURLWithPath: args[3], isDirectory: true)
     try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
     let dateFormat = DateFormatter()
@@ -44,7 +45,7 @@ func prepare() throws {
                           width: tileWidth, height: height)
         let filename = String(format: "%@-%03d.jpg", dataset, index + 1)
         let url = output.appendingPathComponent(filename)
-        let start: TimeInterval = landscape ? 1_767_268_800 : 1_735_732_800
+        let start: TimeInterval = variant == "recent" ? 1_795_996_800 : (landscape ? 1_767_268_800 : 1_735_732_800)
         let date = dateFormat.string(from: Date(timeIntervalSince1970: start + Double(index) * 86_400))
         guard let image = sheet.cropping(to: rect),
               let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)

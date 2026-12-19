@@ -24,12 +24,10 @@ final class PaywallViewModel {
     static let fallbackPackages: [StorePackage] = [
         StorePackage(id: StoreProduct.monthly.rawValue,
                      displayName: String(localized: "Pro (Aylık)", bundle: .appLanguage),
-                     displayPrice: "$0.49 / ay",
-                     hasTrial: true),
+                     displayPrice: "$0.49"),
         StorePackage(id: StoreProduct.yearly.rawValue,
                      displayName: String(localized: "Pro (Yıllık)", bundle: .appLanguage),
-                     displayPrice: "$4.99 / yıl",
-                     hasTrial: true),
+                     displayPrice: "$4.99"),
         StorePackage(id: StoreProduct.lifetime.rawValue,
                      displayName: String(localized: "Pro (Ömür Boyu)", bundle: .appLanguage),
                      displayPrice: "$9.99")
@@ -58,6 +56,9 @@ final class PaywallViewModel {
         defer { isPurchasing = false }
         do {
             return try await store.purchase(package)
+        } catch StoreError.purchasePending {
+            errorMessage = String(localized: "Satın alma onay bekliyor. Onaylandığında Pro erişimi açılır.", bundle: .appLanguage)
+            return false
         } catch {
             errorMessage = String(localized: "Satın alma tamamlanamadı: \(error.localizedDescription)", bundle: .appLanguage)
             return false

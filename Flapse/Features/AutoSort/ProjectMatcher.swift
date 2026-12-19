@@ -26,8 +26,11 @@ enum ProjectMatcher {
     static func score(for signature: SubjectSignature, in set: ProjectSignatureSet) -> Float? {
         guard kindCompatible(signature.kind, set.kind), !set.vectors.isEmpty else { return nil }
         let distances = set.vectors
+            .filter { !$0.isEmpty && $0.count == signature.vector.count }
             .map { FeatureVector.distance(signature.vector, $0) }
+            .filter(\.isFinite)
             .sorted()
+        guard !distances.isEmpty else { return nil }
         let k = min(3, distances.count)
         return distances.prefix(k).reduce(0, +) / Float(k)
     }

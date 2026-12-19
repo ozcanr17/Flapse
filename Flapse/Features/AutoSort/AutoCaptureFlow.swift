@@ -196,7 +196,7 @@ struct AutoCaptureFlow: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .foregroundStyle(theme.accent)
-                    .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .liquidGlassStyle(cornerRadius: 14, tint: theme.accent.opacity(0.12), interactive: true)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("retakePhotoButton")
@@ -253,8 +253,8 @@ struct AutoCaptureFlow: View {
                             .font(Theme.headline(16))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .foregroundStyle(.black)
+                            .liquidGlassStyle(cornerRadius: 14, tint: .white, interactive: true)
                     }
                     Button {
                         withAnimation { phase = .choosing(project.id) }
@@ -263,8 +263,8 @@ struct AutoCaptureFlow: View {
                             .font(Theme.headline(15))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .foregroundStyle(.white)
+                            .liquidGlassStyle(cornerRadius: 14, tint: .white.opacity(0.18), interactive: true)
                     }
                     HStack(spacing: 22) {
                         Button {
@@ -391,7 +391,26 @@ struct AutoCaptureFlow: View {
         guard !Task.isCancelled else { return }
         signature = computed
         let pool = candidateProjects
-        let sets = pool.compactMap(signatureSet(for:))
+        var sets = pool.compactMap(signatureSet(for:))
+        // Imported or older entries can lack a usable reference. Warm up at most
+        // one recent frame per project only when the stored references did not match.
+        if !computed.isEmpty, computed.kind != .unknown,
+           ProjectMatcher.decide(for: computed, among: sets) == .chooseManually {
+            var changed = false
+            for project in pool.prefix(6) {
+                guard !Task.isCancelled else { return }
+                guard let entry = project.sortedEntries.last, let data = entry.imageData else { continue }
+                let reference = await classifier.signature(for: data)
+                guard !Task.isCancelled else { return }
+                guard reference.kind == computed.kind, !reference.isEmpty else { continue }
+                entry.subjectKindRaw = reference.kind.rawValue
+                entry.featurePrintData = FeatureVector.data(from: reference.vector)
+                sets.removeAll { $0.projectID == project.id }
+                sets.append(ProjectSignatureSet(projectID: project.id, kind: reference.kind, vectors: [reference.vector]))
+                changed = true
+            }
+            if changed { try? modelContext.save() }
+        }
         switch ProjectMatcher.decide(for: computed, among: sets) {
         case .autoAssign(let id), .suggest(let id):
             if pool.contains(where: { $0.id == id }) {
@@ -525,7 +544,7 @@ struct AutoCaptureFlow: View {
     }
 
     private func signatureSet(for project: Project) -> ProjectSignatureSet? {
-        let entries = project.entries ?? []
+        let entries = project.sortedEntries.suffix(12)
         let vectors = entries.compactMap { entry -> [Float]? in
             guard let data = entry.featurePrintData else { return nil }
             let vector = FeatureVector.vector(from: data)
@@ -591,9 +610,9 @@ private struct AutoSortChoiceSheet: View {
                             Spacer()
                             if project.id == suggestedID {
                                 Text("Öneri")
-                                    .font(Theme.caption(11)).foregroundStyle(.white)
+                                    .font(Theme.caption(11))
                                     .padding(.horizontal, 8).padding(.vertical, 4)
-                                    .background(theme.accent, in: Capsule())
+                                    .filledControlSurface(tint: theme.accent, in: Capsule())
                             }
                         }
                     }

@@ -674,6 +674,7 @@ private struct CameraSessionView: View {
             Button("Kapat") { dismiss() }
                 .font(Theme.body(15))
                 .foregroundStyle(.white.opacity(0.8))
+                .accessibilityIdentifier("cameraFailureClose")
         }
         .foregroundStyle(.white)
         .padding(24)

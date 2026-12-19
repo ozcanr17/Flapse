@@ -10,18 +10,10 @@ struct MainTabView: View {
     enum Tab: Hashable, CaseIterable {
         case home, projects, saved, settings
 
-        /// Soldan sağa ekran sırası; geçişin yönünü bu belirler.
-        var order: Int {
-            switch self {
-            case .home: 0
-            case .projects: 1
-            case .saved: 2
-            case .settings: 3
-            }
-        }
     }
 
     @State private var tab: Tab = .home
+    @State private var incomingArchiveURL: URL?
     @Environment(StoreService.self) private var store
     @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
@@ -41,8 +33,9 @@ struct MainTabView: View {
     @State private var isCustomTabBarHidden = false
     private var launchIndicator: CameraLaunchIndicator { .shared }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private static let barTint = Color(light: "F5F5F7", dark: "1B1B1F").opacity(0.26)
+    private static let neutralBarTint = Color(light: "F5F5F7", dark: "1B1B1F")
 
     private enum CaptureRoute: Identifiable {
         case project(Project)
@@ -72,16 +65,13 @@ struct MainTabView: View {
 
     private var capturableProjects: [Project] {
         guard !store.isPro else { return liveProjects }
-        return liveProjects.filter { $0.id == unlockedProjectID }
+        let unlockedID = unlockedProjectID
+        return liveProjects.filter { FeatureGate.canAccessProject(isPro: false, projectID: $0.id, unlockedProjectID: unlockedID) }
     }
 
     var body: some View {
         ZStack {
             theme.canvas.ignoresSafeArea()
-            // Paneller canlı kalır: `TabView` sekme değişiminde görünümleri yeniden
-            // kurmaz. Yönlü geçiş animasyonu denendi ve ÖLÇÜLDÜ — her geçişte panel
-            // baştan kurulduğu için maliyet 10-50 ms'den 45-178 ms'ye çıkıyordu.
-            // Akıcılık animasyondan önce geldiği için animasyon geri alındı.
             TabView(selection: $tab) {
                 paneContent(.home).tag(Tab.home)
                 paneContent(.projects).tag(Tab.projects)
@@ -134,6 +124,11 @@ struct MainTabView: View {
             PaywallView(store: store)
         }
         .onOpenURL { url in
+            if url.isFileURL, url.pathExtension.lowercased() == ProjectArchive.packageExtension {
+                incomingArchiveURL = url
+                selectTab(.settings)
+                return
+            }
             guard url.scheme == "flapse", url.host == "capture" else { return }
             captureRoute = nil
             refreshCaptureProjects()
@@ -159,7 +154,7 @@ struct MainTabView: View {
                 HomeView(
                     isActive: tab == .home,
                     onCapture: beginCapture,
-                    onCreateProject: { showAddProject = true }
+                    onCreateProject: requestNewProject
                 )
             }
         case .projects:
@@ -167,7 +162,12 @@ struct MainTabView: View {
         case .saved:
             pane { SavedTimelapsesView() }
         case .settings:
-            pane { SettingsView(onWelcomeFinished: { selectTab(.home) }) }
+            pane {
+                SettingsView(
+                    onWelcomeFinished: { selectTab(.home) },
+                    incomingArchiveURL: $incomingArchiveURL
+                )
+            }
         }
     }
 
@@ -227,44 +227,9 @@ struct MainTabView: View {
     }
 
     private var tabBarContent: some View {
-        iconRow(reportsFrames: true)
-            .coordinateSpace(name: "tabBarSpace")
-            // Önceki, daha belirgin Liquid Glass görünümü: sistem materyali
-            // temaya uyumlu çok hafif bir tint ile arka planı kırar.
-            .liquidGlassCapsule(tint: Self.barTint, interactive: true, scrimOpacity: 0.06)
-            .overlay {
-                Capsule()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [.white.opacity(0.34), theme.ink.opacity(0.08), .white.opacity(0.14)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.7
-                    )
-                    .allowsHitTesting(false)
-            }
-            .overlay(alignment: .topLeading) {
-                if highlightWidth > 0 {
-                    Capsule()
-                        .fill(theme.accent.opacity(0.12))
-                        .frame(width: highlightWidth, height: 46)
-                        .overlay {
-                            Capsule()
-                                .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
-                        }
-                        .offset(x: highlightX, y: 6)
-                        .animation(
-                            reduceMotion ? nil :
-                                isDraggingBar
-                                ? .interactiveSpring(response: 0.12, dampingFraction: 0.9)
-                                : .easeOut(duration: 0.08),
-                            value: highlightX
-                        )
-                        .allowsHitTesting(false)
-                }
-            }
-            .contentShape(Capsule())
+        tabBarSurface
+        .coordinateSpace(name: "tabBarSpace")
+        .contentShape(Capsule())
         .onPreferenceChange(ItemFramePreference.self) { frames in
             guard itemFrames != frames else { return }
             itemFrames = frames
@@ -283,6 +248,69 @@ struct MainTabView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: tab)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: previewIndex)
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var tabBarSurface: some View {
+        if #available(iOS 26.0, *), !reduceTransparency {
+            iconRow(reportsFrames: true)
+                .background {
+                    GlassEffectContainer(spacing: 0) {
+                        ZStack(alignment: .topLeading) {
+                            Color.clear
+                                .glassEffect(.regular.tint(Self.neutralBarTint.opacity(0.10)), in: Capsule())
+                            if highlightWidth > 0 {
+                                Color.clear
+                                    .frame(width: max(44, highlightWidth - 4), height: 46)
+                                    .glassEffect(.clear.tint(theme.accent.opacity(0.30)), in: Capsule())
+                                    .overlay {
+                                        Capsule().strokeBorder(theme.accent.opacity(0.22), lineWidth: 0.75)
+                                    }
+                                    .offset(x: highlightX + 2, y: 6)
+                                    .animation(highlightAnimation, value: highlightX)
+                            }
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                }
+        } else {
+            iconRow(reportsFrames: true)
+                .liquidGlassCapsule(tint: Self.neutralBarTint.opacity(0.26), interactive: true, scrimOpacity: 0.06)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.34), theme.ink.opacity(0.08), .white.opacity(0.14)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.7
+                        )
+                        .allowsHitTesting(false)
+                }
+                .overlay(alignment: .topLeading) {
+                    if highlightWidth > 0 {
+                        Capsule()
+                            .fill(theme.accent.opacity(0.12))
+                            .frame(width: highlightWidth, height: 46)
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
+                            }
+                            .offset(x: highlightX, y: 6)
+                            .animation(highlightAnimation, value: highlightX)
+                            .allowsHitTesting(false)
+                    }
+                }
+        }
+    }
+
+    private var highlightAnimation: Animation? {
+        guard !reduceMotion else { return nil }
+        return isDraggingBar
+            ? .interactiveSpring(response: 0.12, dampingFraction: 0.9)
+            : .easeOut(duration: 0.08)
     }
 
     private var currentIndex: Int {
@@ -408,7 +436,7 @@ struct MainTabView: View {
         if liveProjects.isEmpty { refreshCaptureProjects() }
         CameraLaunchTrace.mark("liveProjects check (n=\(liveProjects.count))")
         guard !liveProjects.isEmpty else {
-            showAddProject = true
+            requestNewProject()
             return
         }
         if store.isPro {
@@ -435,15 +463,34 @@ struct MainTabView: View {
             // bırakıyoruz (bkz. QuickCaptureSheet) — orada doğru parametrelerle,
             // tek seferde yapılıyor.
             refreshCaptureProjects()
-            showQuickPick = true
+            if capturableProjects.isEmpty {
+                showPaywall = true
+            } else {
+                showQuickPick = true
+            }
         }
+    }
+
+    private func requestNewProject() {
+        if !store.isPro { refreshCaptureProjects() }
+        if FeatureGate.canCreateProject(isPro: store.isPro, currentProjectCount: activeProjects.count) {
+            showAddProject = true
+        } else {
+            showPaywall = true
+        }
+    }
+
+    private func canCapture(in project: Project) -> Bool {
+        guard !project.isDeleted, project.deletedAt == nil, !project.isHidden else { return false }
+        if store.isPro { return true }
+        refreshCaptureProjects()
+        return FeatureGate.canAccessProject(isPro: false, projectID: project.id, unlockedProjectID: unlockedProjectID)
+            && FeatureGate.canAddEntry(isPro: false, currentEntryCount: liveEntryCount(in: project))
     }
 
     private func beginCapture(_ project: Project) {
         CameraLaunchTrace.begin("project card")
-        let count = liveEntryCount(in: project)
-        CameraLaunchTrace.mark("liveEntryCount (n=\(count))")
-        if FeatureGate.canAddEntry(isPro: store.isPro, currentEntryCount: count) {
+        if canCapture(in: project) {
             CameraService.shared.prewarm(position: CameraCaptureViewModel.initialPosition(for: project.category), videoCapable: CameraCaptureViewModel.sessionVideoCapable(for: project), micEnabled: project.category.isVideoMode)
             CameraLaunchTrace.mark("prewarm dispatched")
             launchIndicator.show()
@@ -463,8 +510,7 @@ struct MainTabView: View {
             return
         }
         pendingCapture = nil
-        let count = liveEntryCount(in: project)
-        if FeatureGate.canAddEntry(isPro: store.isPro, currentEntryCount: count) {
+        if canCapture(in: project) {
             CameraService.shared.prewarm(position: CameraCaptureViewModel.initialPosition(for: project.category), videoCapable: CameraCaptureViewModel.sessionVideoCapable(for: project), micEnabled: project.category.isVideoMode)
             launchIndicator.show()
             Task { @MainActor in captureRoute = .project(project) }
@@ -522,9 +568,9 @@ struct QuickCaptureSheet: View {
                             Spacer()
                             if project.isCaptureDue() {
                                 Text("Bugün")
-                                    .font(Theme.caption(11)).foregroundStyle(.white)
+                                    .font(Theme.caption(11))
                                     .padding(.horizontal, 8).padding(.vertical, 4)
-                                    .background(accent, in: Capsule())
+                                    .filledControlSurface(tint: accent, in: Capsule())
                             }
                             Image(systemName: "camera.fill").foregroundStyle(accent)
                         }

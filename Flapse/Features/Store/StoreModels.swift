@@ -14,10 +14,13 @@ struct StorePackage: Identifiable, Equatable {
     let id: String           // ürün kimliği (productID)
     let displayName: String  // ör. "Pro (Aylık)"
     let displayPrice: String // yerelleştirilmiş fiyat, ör. "₺49,99"
-    var hasTrial: Bool = false  // 1 haftalık ücretsiz deneme sunuyor mu
+    var trialLength: String? = nil
+    var billingPeriod: String? = nil
+    var hasTrial: Bool { trialLength != nil }
 }
 
 enum StoreError: Error {
     case failedVerification
     case productUnavailable
+    case purchasePending
 }

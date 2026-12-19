@@ -113,7 +113,8 @@ struct FlapseRenderLiveActivity: Widget {
             )
         }
         .padding(16)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .activityBackgroundTint(.clear)
-        .activitySystemActionForegroundColor(flapseGreen)
+        .activitySystemActionForegroundColor(.primary)
     }
 }

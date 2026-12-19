@@ -3,7 +3,7 @@ import AuthenticationServices
 
 /// Proje oluşturma sırasında sunulan isteğe bağlı Apple ile giriş. Sign in with
 /// Apple ile cihazın iCloud hesabı farklı sistemlerdir; kullanıcı giriş yapmadan da
-/// devam edebilir. Pro kullanıcı giriş yaparsa iCloud yedekleme tercihi ayrıca açılır.
+/// devam edebilir.
 struct SignInGateSheet: View {
 
     let onSignedIn: () -> Void
@@ -12,7 +12,6 @@ struct SignInGateSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(StoreService.self) private var store
 
     @State private var auth = AuthService()
     @State private var failed = false
@@ -73,9 +72,6 @@ struct SignInGateSheet: View {
         switch result {
         case .success(let authorization):
             auth.handle(authorization)
-            if store.isPro {
-                CloudBackupPreference.setEnabled(true)
-            }
             dismiss()
             onSignedIn()
         case .failure:

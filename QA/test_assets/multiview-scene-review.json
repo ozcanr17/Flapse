@@ -1,0 +1,114 @@
+{
+  "coordinateSystem": "Manually marked on 240 × 240 panels from decoded MP4 filmstrips; relative to the top-left of each individual panel. Visual QA approximations, not geometry ground truth.",
+  "plant": {
+    "feature": "center x of terracotta rim",
+    "off": [
+      100,
+      134,
+      127
+    ],
+    "on": [
+      132,
+      134,
+      123
+    ]
+  },
+  "interior_decor": {
+    "feature": "inside corner at ceiling/crown molding",
+    "off": [
+      [
+        83,
+        56
+      ],
+      [
+        169,
+        28
+      ],
+      [
+        129,
+        80
+      ]
+    ],
+    "on": [
+      [
+        112,
+        56
+      ],
+      [
+        119,
+        56
+      ],
+      [
+        129,
+        53
+      ]
+    ]
+  },
+  "other": {
+    "feature": "visible paper top-edge angle; two endpoints per shot",
+    "off": [
+      [
+        [
+          17,
+          31
+        ],
+        [
+          223,
+          32
+        ]
+      ],
+      [
+        [
+          1,
+          39
+        ],
+        [
+          184,
+          24
+        ]
+      ],
+      [
+        [
+          6,
+          70
+        ],
+        [
+          174,
+          27
+        ]
+      ]
+    ],
+    "on": [
+      [
+        [
+          17,
+          31
+        ],
+        [
+          223,
+          32
+        ]
+      ],
+      [
+        [
+          13,
+          34
+        ],
+        [
+          224,
+          38
+        ]
+      ],
+      [
+        [
+          27,
+          33
+        ],
+        [
+          227,
+          40
+        ]
+      ]
+    ]
+  }
+}

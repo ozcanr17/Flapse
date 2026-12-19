@@ -42,6 +42,19 @@ final class TimelapseExportViewModelTests: XCTestCase {
         XCTAssertEqual(composer.receivedSettings, .current(isPro: false))
     }
 
+    func testManualTimelineOverridesAutomaticBeatAnalysis() async {
+        let composer = FakeComposer()
+        let viewModel = TimelapseExportViewModel(composer: composer)
+        let cuts = [0.4, 1.1]
+        viewModel.export(
+            frames: frames(2), isPro: true, soundtrackURL: URL(fileURLWithPath: "/tmp/test.m4a"),
+            beatSync: true, manualCutTimes: cuts, soundtrackStartTime: 0.75
+        )
+        await viewModel.waitForRender()
+        XCTAssertEqual(composer.receivedSettings?.beatTimes, cuts)
+        XCTAssertEqual(composer.receivedSettings?.soundtrackStartTime, 0.75)
+    }
+
     func test_proKullanici_proAyarlariylaExportEder() async {
         let composer = FakeComposer()
         let viewModel = TimelapseExportViewModel(composer: composer)
@@ -76,6 +89,22 @@ final class TimelapseExportViewModelTests: XCTestCase {
         guard case .failed = viewModel.phase else {
             return XCTFail("Durum .failed olmalıydı, ama \(viewModel.phase) bulundu")
         }
+    }
+
+    func testSoundtrackCutsLoopFromFullTrackAfterTrimmedOpening() {
+        let cuts = TimelapseExportViewModel.soundtrackCutTimes(
+            beats: [0.25, 0.75, 1.25, 1.75], frameCount: 5,
+            duration: 2, startOffset: 1, slowEndingFrames: 0
+        )
+        XCTAssertEqual(cuts, [0.25, 0.75, 1.25, 1.75, 2.25])
+    }
+
+    func testSlowEndingSkipsBeatsWithoutMovingCutsOffBeat() {
+        let cuts = TimelapseExportViewModel.soundtrackCutTimes(
+            beats: [0.5, 1, 1.5, 2, 2.5, 3], frameCount: 4,
+            duration: 4, startOffset: 0, slowEndingFrames: 2
+        )
+        XCTAssertEqual(cuts, [0.5, 1, 2, 3])
     }
 
     func test_loopedCutTimes_herKesimBirVurusaDenkGelir() {
@@ -142,5 +171,24 @@ final class TimelapseExportViewModelTests: XCTestCase {
             color.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
         }.pngData()
+    }
+}
+extension TimelapseExportViewModelTests {
+    func testBeatDetectionTracksRecordedAttacksAndRejectsSilence() {
+        let rate = 22_050
+        var samples = [Float](repeating: 0, count: rate * 8)
+        XCTAssertTrue(AudioBeatAnalyzer.detectedBeats(samples).isEmpty)
+        let expected = (0..<14).map { 0.45 + Double($0) * 0.5 }
+        for time in expected {
+            let start = Int(time * Double(rate))
+            for n in 0..<500 {
+                samples[start + n] = Float(sin(Double(n) * 0.19) * exp(-Double(n) / 170))
+            }
+        }
+        let beats = AudioBeatAnalyzer.detectedBeats(samples)
+        XCTAssertGreaterThanOrEqual(beats.count, 12)
+        for beat in beats {
+            XCTAssertTrue(expected.contains { abs($0 - beat) < 0.04 }, "Unexpected beat at \(beat)")
+        }
     }
 }

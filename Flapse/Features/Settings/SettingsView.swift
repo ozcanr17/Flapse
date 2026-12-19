@@ -7,6 +7,15 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
 
     var onWelcomeFinished: () -> Void = {}
+    @Binding var incomingArchiveURL: URL?
+
+    init(
+        onWelcomeFinished: @escaping () -> Void = {},
+        incomingArchiveURL: Binding<URL?> = .constant(nil)
+    ) {
+        self.onWelcomeFinished = onWelcomeFinished
+        _incomingArchiveURL = incomingArchiveURL
+    }
 
     @Environment(StoreService.self) private var store
     @Environment(\.openURL) private var openURL
@@ -25,6 +34,7 @@ struct SettingsView: View {
     @AppStorage(ReminderScheduler.hourKey) private var reminderHour = 19
     @AppStorage(PremiumFeature.smartAlignmentPreferenceKey) private var smartAlignmentEnabled = true
     @AppStorage(PremiumFeature.cloudBackupPreferenceKey) private var cloudBackupEnabled = false
+    @AppStorage(RenderBackgroundProgressPreference.storageKey) private var systemRenderProgressEnabled = false
 
     @State private var auth = AuthService()
     @State private var showPaywall = false
@@ -36,8 +46,12 @@ struct SettingsView: View {
     @State private var shouldReturnHomeAfterWelcome = false
     @State private var signInMessage: String?
     @State private var isConfirmingAccountDeletion = false
+    @State private var showsAppleRevocationLink = false
     @State private var cloudRestartRequired = UserDefaults.standard.bool(forKey: CloudBackupPreference.restartRequiredKey)
     @State private var isImportingArchive = false
+    @State private var isReadingArchive = false
+    @State private var archiveProgress: Double?
+    @AppStorage("projectArchive.importReceipts") private var archiveReceipts = Data()
     @State private var importArchiveError: String?
     @State private var importedArchiveTitle: String?
     #if DEBUG
@@ -68,7 +82,7 @@ struct SettingsView: View {
                                     .foregroundStyle(theme.ink)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(.horizontal, 1)
-                                Text("Sınırsız proje, 4K filigransız export")
+                                Text("Sınırsız proje, filigransız ve yüksek çözünürlüklü dışa aktarma")
                                     .font(.caption)
                                     .foregroundStyle(theme.inkMuted)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -139,6 +153,9 @@ struct SettingsView: View {
                     Text(signInMessage)
                         .foregroundStyle(theme.accent)
                 }
+                if showsAppleRevocationLink {
+                    Link("Apple hesabında Flapse erişimini kaldır", destination: LegalLinks.revokeSignInWithApple)
+                }
             }
 
             Section {
@@ -149,24 +166,12 @@ struct SettingsView: View {
                 ) {}
                 ProToggleRow(
                     feature: .cloudBackup,
-                    isOn: $cloudBackupEnabled,
+                    isOn: cloudBackupBinding,
                     isPro: store.isPro
                 ) { showPaywall = true }
-                if store.isPro, cloudBackupEnabled {
-                    Label {
-                        Text(iCloudActive
-                             ? "iCloud yedekleme etkin."
-                             : "iCloud isteği kaydedildi; şu an yerel depoya düşülüyor (ücretli Apple hesabı gerekir).")
-                            .font(.caption)
-                            .foregroundStyle(theme.inkMuted)
-                    } icon: {
-                        Image(systemName: iCloudActive ? "checkmark.icloud.fill" : "icloud.slash")
-                            .foregroundStyle(iCloudActive ? theme.accent : theme.inkMuted)
-                    }
-                }
                 if cloudRestartRequired {
                     Label {
-                        Text("iCloud yedekleme açıldı. Projelerinin eşitlenmesi için uygulamayı kapatıp yeniden aç.")
+                        Text("iCloud tercihini uygulamak için Flapse'i kapatıp yeniden aç.")
                             .font(.caption)
                             .foregroundStyle(theme.inkMuted)
                     } icon: {
@@ -207,8 +212,8 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Apple ile giriş ve iCloud hesabı ayrıdır. Eşitleme için bu cihazın Ayarlar uygulamasında aynı iCloud hesabı açık olmalı.")
                     Text(iCloudActive
-                         ? "Fotoğrafların iCloud'a kaydediliyor; aynı hesapla giren her cihazda geri gelir."
-                         : "Fotoğrafların şu an yalnızca bu cihazda. Eşitleme için Pro + iCloud yedekleme gerekir; açtıktan sonra uygulamayı yeniden başlat.")
+                         ? "iCloud deposu yapılandırıldı; bu, eşitlemenin tamamlandığı anlamına gelmez."
+                         : "Kişisel iCloud eşitlemesi bu açılışta etkin değil.")
                 }
             }
 
@@ -248,6 +253,16 @@ struct SettingsView: View {
                         }
                     }
                 }
+            }
+
+            Section {
+                Toggle("Uzun arka plan işlemleri", isOn: $systemRenderProgressEnabled)
+                    .tint(theme.accent)
+                    .accessibilityIdentifier("systemRenderProgressToggle")
+            } header: {
+                Text("Timelapse")
+            } footer: {
+                Text("Varsayılan olarak sistem kartı gösterilmez. Bu seçenek uzun timelapse'lere daha fazla arka plan süresi isteyebilir; iOS bir ilerleme kartı gösterebilir. Süre dolarsa Flapse'e döndüğünde işlem yeniden başlar.")
             }
 
             Section("İstatistik") {
@@ -345,6 +360,35 @@ struct SettingsView: View {
             cloudAccountAvailable = await SharedProjectService.accountAvailableIfSupported()
         }
         .navigationBarTitleDisplayMode(.inline)
+        .overlay {
+            if isReadingArchive {
+                ZStack {
+                    Color.black.opacity(0.25).ignoresSafeArea()
+                    VStack(spacing: 10) {
+                        if let archiveProgress {
+                            ProgressView(value: archiveProgress)
+                                .frame(width: 140)
+                        } else {
+                            ProgressView()
+                        }
+                        Text("Arşiv hazırlanıyor…")
+                            .font(Theme.body(14))
+                    }
+                    .foregroundStyle(.white)
+                    .tint(.white)
+                    .padding(18)
+                    .liquidGlassBarCapsule()
+                }
+            }
+        }
+        .confirmationDialog("Proje Arşivi İçe Aktar", isPresented: Binding(
+            get: { incomingArchiveURL != nil && !isReadingArchive },
+            set: { if !$0 { incomingArchiveURL = nil } }
+        ), presenting: incomingArchiveURL) { url in
+            Button("İçeri aktar") { importProjectArchive(from: url) }
+        } message: { url in
+            Text(url.lastPathComponent)
+        }
         .sheet(isPresented: $showPaywall) {
             PaywallView(store: store)
         }
@@ -411,9 +455,6 @@ struct SettingsView: View {
         .onChange(of: reminderHour) {
             syncReminders()
         }
-        .onChange(of: cloudBackupEnabled) { _, enabled in
-            CloudBackupPreference.setEnabled(enabled)
-        }
         .onReceive(NotificationCenter.default.publisher(for: NSUbiquitousKeyValueStore.didChangeExternallyNotification)) { _ in
             let enabled = CloudBackupPreference.refreshFromCloud()
             cloudBackupEnabled = enabled
@@ -427,6 +468,7 @@ struct SettingsView: View {
             Button("Hesabı sil", role: .destructive) {
                 auth.deleteAccountData()
                 signInMessage = nil
+                showsAppleRevocationLink = true
             }
             Button("Vazgeç", role: .cancel) {}
         } message: {
@@ -494,31 +536,57 @@ struct SettingsView: View {
     /// onu en yeni saymıyor ve kullanıcı "İçe Aktarıldı" mesajının hemen ardından
     /// kilitli bir proje görüyordu.
     private func importArchiveTapped() {
-        let descriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.deletedAt == nil })
-        let count = (try? settingsContext.fetchCount(descriptor)) ?? projectCount
-        if FeatureGate.canCreateProject(isPro: store.isPro, currentProjectCount: count) {
+        if canCreateImportedProject() {
             isImportingArchive = true
         } else {
             showPaywall = true
         }
     }
 
+    private func canCreateImportedProject() -> Bool {
+        let descriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.deletedAt == nil })
+        let count = (try? settingsContext.fetchCount(descriptor)) ?? projectCount
+        return FeatureGate.canCreateProject(isPro: store.isPro, currentProjectCount: count)
+    }
+
     /// Seçilen `.flapseproject` paketini okur (arka planda; SwiftData'ya dokunmaz)
     /// ve yeni bir proje olarak ekler (mevcut hiçbir veriyi değiştirmez). `url`
     /// güvenlik kapsamlı olabileceğinden erişim, okuma bitene kadar açık tutulur.
     private func importProjectArchive(from url: URL) {
+        guard !isReadingArchive else { return }
+        isReadingArchive = true
         let maximumEntryCount = store.isPro ? nil : FeatureGate.freeEntryLimit
         Task {
             let accessed = url.startAccessingSecurityScopedResource()
-            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+                isReadingArchive = false
+                archiveProgress = nil
+            }
             do {
                 let imported = try await Task.detached(priority: .userInitiated) {
                     try ProjectArchive.read(packageAt: url, maximumEntryCount: maximumEntryCount)
                 }.value
+                var receipts = (try? JSONDecoder().decode([UUID: UUID].self, from: archiveReceipts)) ?? [:]
+                if let existingID = receipts[imported.archiveID] {
+                    let descriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.id == existingID })
+                    if ((try? settingsContext.fetchCount(descriptor)) ?? 0) > 0 {
+                        ProjectArchive.discard(imported)
+                        throw ProjectArchive.ArchiveError.alreadyImported
+                    }
+                }
+                guard canCreateImportedProject() else {
+                    ProjectArchive.discard(imported)
+                    throw ProjectArchive.ArchiveError.requiresPro
+                }
                 let project = try await ProjectArchive.materialize(
                     imported,
                     into: settingsContext.container
-                )
+                ) { @MainActor done, total in
+                    archiveProgress = total > 0 ? Double(done) / Double(total) : nil
+                }
+                receipts[imported.archiveID] = project.id
+                if let encoded = try? JSONEncoder().encode(receipts) { archiveReceipts = encoded }
                 importedArchiveTitle = project.title
                 refreshStatistics()
             } catch ProjectArchive.ArchiveError.requiresPro {
@@ -615,10 +683,6 @@ struct SettingsView: View {
         case .success(let authorization):
             signInMessage = nil
             auth.handle(authorization)
-            if store.isPro, !CloudBackupPreference.isEnabled {
-                CloudBackupPreference.setEnabled(true)
-                signInMessage = String(localized: "iCloud yedekleme açıldı. Projelerinin eşitlenmesi için uygulamayı kapatıp yeniden aç.", bundle: .appLanguage)
-            }
         case .failure:
             signInMessage = String(localized: "Giriş tamamlanamadı. Tekrar dene.", bundle: .appLanguage)
         }
@@ -626,6 +690,18 @@ struct SettingsView: View {
 
     private var iCloudActive: Bool {
         UserDefaults.standard.bool(forKey: AppModelContainer.iCloudBackupActiveKey)
+    }
+
+    private var cloudBackupBinding: Binding<Bool> {
+        Binding(
+            get: { cloudBackupEnabled },
+            set: { enabled in
+                guard cloudBackupEnabled != enabled else { return }
+                cloudBackupEnabled = enabled
+                CloudBackupPreference.setEnabled(enabled)
+                cloudRestartRequired = true
+            }
+        )
     }
 
     private var appVersion: String {
@@ -702,11 +778,9 @@ private struct ProToggleRow: View {
     private var proBadge: some View {
         Text("PRO")
             .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(.white)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(theme.accent)
-            .clipShape(Capsule())
+            .filledControlSurface(tint: theme.accent, in: Capsule())
     }
 }
 
@@ -718,21 +792,22 @@ private struct ThemePresetCard: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
+        let palette = appTheme.palette
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
                 ZStack(alignment: .bottomLeading) {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(appTheme.palette.canvas)
+                        .fill(palette.canvas)
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(appTheme.palette.surface)
+                        .fill(palette.accentWash ?? palette.surface)
                         .frame(width: 48, height: 24)
                         .padding(7)
                     Capsule()
-                        .fill(appTheme.palette.accent)
+                        .fill(palette.accent)
                         .frame(width: 38, height: 10)
                         .padding(10)
                     Circle()
-                        .fill(appTheme.palette.secondary)
+                        .fill(palette.secondary)
                         .frame(width: 17, height: 17)
                         .overlay(Circle().strokeBorder(.white.opacity(0.65), lineWidth: 1))
                         .padding(8)
@@ -757,9 +832,11 @@ private struct ThemePresetCard: View {
                 }
             }
             .padding(8)
-            .background(theme.surface.opacity(0.55), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 15, style: .continuous),
+                                 fallback: theme.surface.opacity(0.55), tint: theme.surface.opacity(0.32), interactive: true)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("theme-\(appTheme.rawValue)")
     }
 }

@@ -19,6 +19,7 @@ final class TimelapseExportViewModel {
 
     private let composer: any TimelapseComposing
     private var renderTask: Task<Void, Never>?
+    private var renderID: UUID?
     private var retryAction: (() -> Void)?
 
     init(composer: any TimelapseComposing = TimelapseComposer()) {
@@ -35,6 +36,8 @@ final class TimelapseExportViewModel {
         soundtrackURL: URL? = nil,
         bundledBeats: [Double]? = nil,
         beatSync: Bool = false,
+        manualCutTimes: [Double]? = nil,
+        slowEndingFrames: Int = 0,
         soundtrackStartTime: Double = 0,
         keepsClipAudio: Bool = true,
         overlay: TimelapseOverlayOptions = TimelapseOverlayOptions(),
@@ -45,12 +48,15 @@ final class TimelapseExportViewModel {
         alignmentSubject: AlignmentSubject = .auto
     ) {
         renderTask?.cancel()
+        renderID = nil
         guard frames.count >= 2 else {
             retryAction = nil
             phase = .failed(String(localized: "Timelapse için en az 2 çekim gerekli.", bundle: .appLanguage))
             return
         }
         let composer = composer
+        let id = UUID()
+        renderID = id
         phase = .rendering
         progress = 0
         failedInBackground = false
@@ -58,7 +64,8 @@ final class TimelapseExportViewModel {
             self?.export(
                 frames: frames, isPro: isPro, speed: speed, speedMultiplier: speedMultiplier,
                 aspect: aspect, zoom: zoom, soundtrackURL: soundtrackURL, bundledBeats: bundledBeats,
-                beatSync: beatSync, soundtrackStartTime: soundtrackStartTime, keepsClipAudio: keepsClipAudio,
+                beatSync: beatSync, manualCutTimes: manualCutTimes, slowEndingFrames: slowEndingFrames,
+                soundtrackStartTime: soundtrackStartTime, keepsClipAudio: keepsClipAudio,
                 overlay: overlay, smartAlignment: smartAlignment,
                 manualAnchor: manualAnchor, manualAnchors: manualAnchors,
                 transition: transition, alignmentSubject: alignmentSubject
@@ -66,36 +73,26 @@ final class TimelapseExportViewModel {
         }
         renderTask = Task { [weak self] in
             do {
-                var beats: [Double]? = nil
-                if beatSync, let soundtrackURL {
+                var beats = manualCutTimes?.count == frames.count && soundtrackURL != nil ? manualCutTimes : nil
+                if beats == nil, beatSync, let soundtrackURL, !frames.contains(where: { $0.videoFileURL != nil }) {
                     if let bundledBeats {
                         beats = bundledBeats
                     } else {
-                        beats = try? await AudioBeatAnalyzer.beats(in: soundtrackURL)
+                        beats = try await AudioBeatAnalyzer.beats(in: soundtrackURL)
                     }
-                    if beats?.count ?? 0 < 2 { beats = nil }
-                    if let raw = beats {
-                        // Kullanıcı bir başlangıç noktası seçtiyse, vuruşlar da o noktaya
-                        // göre kaydırılır — aksi halde kesimler duyduğunuz müzikle uyuşmaz.
-                        let shifted = soundtrackStartTime > 0
-                            ? raw.compactMap { $0 >= soundtrackStartTime ? $0 - soundtrackStartTime : nil }
-                            : raw
-                        let audioDuration = (try? await AVURLAsset(url: soundtrackURL).load(.duration).seconds) ?? 0
-                        beats = shifted.count >= 2
-                            ? Self.loopedCutTimes(
-                                beats: shifted,
-                                frameCount: frames.count,
-                                audioDuration: max(0, audioDuration - soundtrackStartTime)
-                            )
-                            : nil
-                    }
+                    let duration = try await AVURLAsset(url: soundtrackURL).load(.duration).seconds
+                    beats = Self.soundtrackCutTimes(
+                        beats: beats ?? [], frameCount: frames.count, duration: duration,
+                        startOffset: soundtrackStartTime, slowEndingFrames: slowEndingFrames
+                    )
+                    guard beats?.count == frames.count else { throw BeatSyncError.noReliableBeats }
                 }
                 let transitionPlan = transition == .adaptive
                     ? await Task.detached(priority: .userInitiated) {
                         AdaptiveEditEngine.transitionPlan(for: frames)
                     }.value
                     : nil
-                let settings = TimelapseExportSettings.current(
+                var settings = TimelapseExportSettings.current(
                     isPro: isPro, speed: speed, speedMultiplier: speedMultiplier, aspect: aspect, zoom: zoom, overlay: overlay,
                     smartAlignment: smartAlignment, manualAnchor: manualAnchor, manualAnchors: manualAnchors,
                     transition: transition, transitionPlan: transitionPlan,
@@ -104,13 +101,14 @@ final class TimelapseExportViewModel {
                     beatTimes: beats,
                     soundtrackStartTime: soundtrackStartTime
                 )
+                settings.slowEndingFrames = slowEndingFrames
                 let url = try await composer.makeVideo(
                     from: frames,
                     settings: settings,
                     onProgress: { [weak self] value in
                         guard let self else { return }
                         Task { @MainActor in
-                            guard self.renderTask?.isCancelled == false else { return }
+                            guard self.renderID == id, self.phase == .rendering else { return }
                             self.progress = value
                         }
                     }
@@ -141,6 +139,7 @@ final class TimelapseExportViewModel {
     }
 
     func cancel() {
+        renderID = nil
         renderTask?.cancel()
         renderTask = nil
         retryAction = nil
@@ -153,10 +152,52 @@ final class TimelapseExportViewModel {
 
     func pauseForBackgroundExpiration() {
         guard phase == .rendering else { return }
+        renderID = nil
         failedInBackground = true
         renderTask?.cancel()
         renderTask = nil
         phase = .idle
+    }
+
+    private enum BeatSyncError: LocalizedError {
+        case noReliableBeats
+
+        var errorDescription: String? {
+            String(localized: "Güvenilir ritim bulunamadı. Ritim senkronunu kapat veya başka bir ses dosyası seç.", bundle: .appLanguage)
+        }
+    }
+
+    static func soundtrackCutTimes(
+        beats: [Double], frameCount: Int, duration: Double, startOffset: Double,
+        slowEndingFrames: Int
+    ) -> [Double] {
+        guard duration.isFinite, duration >= 1 / Double(TimelapseExportSettings.outputFPS),
+              frameCount > 0 else { return [] }
+        let source = beats.filter { $0.isFinite && $0 >= 0 && $0 < duration }.sorted()
+        guard Set(source).count >= 2 else { return [] }
+        let start = SoundtrackMuxer.normalizedStart(startOffset, duration: duration)
+        let slowStart = frameCount - min(frameCount, max(0, slowEndingFrames))
+        var origin = -start
+        var lastTick: Double = 0
+        var skippedForEnding = false
+        var cuts: [Double] = []
+        while cuts.count < frameCount {
+            for beat in source {
+                let time = origin + beat
+                let tick = (time * Double(TimelapseExportSettings.outputFPS)).rounded()
+                guard tick > lastTick else { continue }
+                lastTick = tick
+                if cuts.count >= slowStart, !skippedForEnding {
+                    skippedForEnding = true
+                    continue
+                }
+                cuts.append(time)
+                skippedForEnding = false
+                if cuts.count == frameCount { break }
+            }
+            origin += duration
+        }
+        return cuts
     }
 
     static func loopedCutTimes(beats: [Double], frameCount: Int, audioDuration: Double) -> [Double] {

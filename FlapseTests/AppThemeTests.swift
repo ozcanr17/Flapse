@@ -15,8 +15,9 @@ final class AppThemeTests: XCTestCase {
         XCTAssertEqual(Set(accents).count, AppTheme.allCases.count)
     }
 
-    func test_varsayilanTema_filmNegatifidir() {
+    func test_varsayilanTemaKayisiKremi_kayitliFilmNegativeKimliginiKorur() {
         XCTAssertEqual(AppTheme(rawValue: "film_negative"), .filmNegative)
+        XCTAssertEqual(AppTheme.filmNegative.palette.canvas.hexRGB, "FCF2E8")
     }
 
     func test_altiHazirTema_ucAcikUcKoyuOlarakDagilir() {
@@ -44,6 +45,7 @@ final class AppThemeTests: XCTestCase {
         XCTAssertEqual(configuration.preferredColorScheme, .dark)
         XCTAssertEqual(configuration.palette.canvas.hexRGB, "101820")
         XCTAssertEqual(configuration.palette.accent.hexRGB, "FF6B6B")
+        XCTAssertFalse(configuration.palette.hasTonalSurfaces)
     }
 
     func test_hazirTemalar_metinKontrastiWcagAAEsiginiKarsilar() {
@@ -61,11 +63,67 @@ final class AppThemeTests: XCTestCase {
                     "\(theme.rawValue) ikincil metin kontrastı yetersiz"
                 )
             }
+            let button = FilledControlColors(tint: palette.accent, colorScheme: theme.preferredColorScheme ?? .light)
             XCTAssertGreaterThanOrEqual(
-                contrastRatio(palette.accentForeground, palette.accent),
+                contrastRatio(button.foreground, button.background),
                 4.5,
                 "\(theme.rawValue) birincil düğme kontrastı yetersiz"
             )
+            XCTAssertEqual(button.foreground, .white, theme.rawValue)
+        }
+    }
+
+    func testSaturatedControlColorsUseWhiteTextAndPreserveContrast() {
+        for name in ["2E8B57", "65C69A", "00FFFF", "FFFF00", "FFD21A", "FF5375", "19133E"] {
+            let colors = FilledControlColors(tint: Color(hex: name), colorScheme: .light)
+            XCTAssertEqual(colors.foreground, .white, name)
+            XCTAssertGreaterThanOrEqual(contrastRatio(colors.foreground, colors.background), 4.5, name)
+        }
+    }
+
+    func testNearWhiteControlDoesNotDarkenTheFill() {
+        let tint = Color(hex: "FFF9ED")
+        let colors = FilledControlColors(tint: tint, colorScheme: .dark)
+        XCTAssertEqual(colors.background.hexRGB, tint.hexRGB)
+        XCTAssertGreaterThanOrEqual(contrastRatio(colors.foreground, colors.background), 4.5)
+        XCTAssertLessThan(luminance(colors.foreground), 0.1)
+    }
+
+    func testPresetPalettesKeepTextReadableAcrossAllThemedSurfaces() {
+        let palettes = AppTheme.allCases.map(\.palette)
+        XCTAssertEqual(Set(palettes.map(\.canvas)).count, AppTheme.allCases.count)
+        for theme in AppTheme.allCases {
+            let palette = theme.palette
+            let washes = ProjectCategory.allCases.compactMap(palette.coverWash(for:))
+            XCTAssertEqual(washes.count, ProjectCategory.allCases.count, theme.rawValue)
+            let backgrounds = [palette.canvas, palette.surface] + washes
+            for background in backgrounds {
+                for ink in [palette.ink, palette.inkMuted, palette.accent, palette.secondary] {
+                    XCTAssertGreaterThanOrEqual(contrastRatio(ink, background), 4.5, theme.rawValue)
+                }
+            }
+            let fill = FilledControlColors(tint: palette.accent, colorScheme: theme.preferredColorScheme ?? .light)
+            XCTAssertGreaterThanOrEqual(contrastRatio(fill.foreground, fill.background), 4.5, theme.rawValue)
+        }
+    }
+
+    func testExistingThemeIDsResolveToApprovedPalettes() {
+        let presets = [
+            ("film_negative", "FCF2E8", "994329", ColorScheme.light),
+            ("paper", "F7F0F8", "694584", ColorScheme.light),
+            ("coastal", "EFF7F1", "205C4E", ColorScheme.light),
+            ("cyber", "242136", "D2C0F0", ColorScheme.dark),
+            ("darkroom", "2D2027", "F4B69A", ColorScheme.dark),
+            ("fjord", "172D2A", "CEDDA5", ColorScheme.dark)
+        ]
+        for (id, canvas, accent, scheme) in presets {
+            let configuration = ThemePreference.configuration(
+                themeID: id, customEnabled: false, primaryHex: "101820", secondaryHex: "86709B"
+            )
+            XCTAssertEqual(configuration.palette.canvas.hexRGB, canvas, id)
+            XCTAssertEqual(configuration.palette.accent.hexRGB, accent, id)
+            XCTAssertEqual(configuration.preferredColorScheme, scheme, id)
+            XCTAssertTrue(configuration.palette.hasTonalSurfaces, id)
         }
     }
 

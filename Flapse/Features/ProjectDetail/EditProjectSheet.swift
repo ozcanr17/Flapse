@@ -33,8 +33,7 @@ struct EditProjectSheet: View {
                         TextField("ör. Sakal", text: $title)
                             .font(Theme.headline(20))
                             .padding(16)
-                            .background(theme.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: theme.surface)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -51,18 +50,14 @@ struct EditProjectSheet: View {
                         }
                         .padding(.horizontal, 16).padding(.vertical, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: theme.surface)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("ÇEKİM SIKLIĞI").font(Theme.caption(12)).foregroundStyle(theme.inkMuted).tracking(1)
-                        Picker("Sıklık", selection: $cadence) {
-                            ForEach(CaptureCadence.allCases) { option in
-                                Text(option.displayName).tag(option)
-                            }
+                        FlapseSegmentedControl(label: "Sıklık", options: CaptureCadence.allCases, selection: $cadence) {
+                            Text($0.displayName)
                         }
-                        .pickerStyle(.segmented)
                     }
                 }
                 .padding(20)

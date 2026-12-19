@@ -127,10 +127,9 @@ struct PhotoEditView: View {
             } label: {
                 Label("Kaydet", systemImage: "checkmark")
                     .font(Theme.headline(16))
-                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .filledControlSurface(tint: theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(image == nil || isProcessing)

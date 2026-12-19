@@ -58,7 +58,6 @@ struct ProjectListView: View {
     @AppStorage("auth.gateSkipped") private var signInGateSkipped = false
     @State private var pendingDeletion: [Project] = []
     @State private var resumeExportProject: Project?
-    @State private var checkedJobID: UUID?
 
     private var renderService: TimelapseRenderService { TimelapseRenderService.shared }
 
@@ -75,8 +74,7 @@ struct ProjectListView: View {
     }
 
     private func isLocked(_ project: Project, unlockedProjectID: UUID?) -> Bool {
-        guard !store.isPro else { return false }
-        return project.id != unlockedProjectID
+        !FeatureGate.canAccessProject(isPro: store.isPro, projectID: project.id, unlockedProjectID: unlockedProjectID)
     }
 
     var body: some View {
@@ -120,6 +118,15 @@ struct ProjectListView: View {
                             exportJobRow(job)
                         }
                         .buttonStyle(.plain)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if case .finished = job.viewModel.phase {
+                                Button(role: .destructive) {
+                                    renderService.discard(projectID: job.id)
+                                } label: {
+                                    Label("Kaldır", systemImage: "xmark.circle")
+                                }
+                            }
+                        }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -227,14 +234,14 @@ struct ProjectListView: View {
             }
         }
         .confirmationDialog(
-            "Proje ve içindeki tüm çekimler kalıcı olarak silinsin mi?",
+            "Proje Son Silinenler’e taşınsın mı?",
             isPresented: deletionBinding,
             titleVisibility: .visible
         ) {
             Button("Sil", role: .destructive) { confirmDeletion() }
             Button("Vazgeç", role: .cancel) { pendingDeletion = [] }
         }
-        .sheet(item: $resumeExportProject, onDismiss: discardCheckedJob) { project in
+        .sheet(item: $resumeExportProject) { project in
             TimelapseExportSheet(project: project)
         }
     }
@@ -295,17 +302,7 @@ struct ProjectListView: View {
 
     private func openJob(_ job: TimelapseRenderService.Job) {
         guard let project = projects.first(where: { $0.id == job.id }) else { return }
-        checkedJobID = job.id
         resumeExportProject = project
-    }
-
-    private func discardCheckedJob() {
-        guard let id = checkedJobID else { return }
-        checkedJobID = nil
-        let isFinished = renderService.finishedJobs.contains { $0.id == id }
-        if isFinished {
-            renderService.discard(projectID: id)
-        }
     }
 
     private func exportJobRow(_ job: TimelapseRenderService.Job) -> some View {
@@ -407,6 +404,8 @@ private struct ProjectCard: View {
     @State private var photo: UIImage?
 
     private var accent: Color { Theme.accent(for: project.category) }
+    private var isTintedPlaceholder: Bool { photo == nil && theme.hasTonalSurfaces }
+    private var coverInk: Color { isTintedPlaceholder ? theme.ink : .white }
 
     var body: some View {
         let last = snapshot.lastEntry
@@ -417,9 +416,9 @@ private struct ProjectCard: View {
             HStack(alignment: .top) {
                 Image(systemName: Theme.icon(for: project.category))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isTintedPlaceholder ? theme.accent : .white)
                     .frame(width: 40, height: 40)
-                    .background(.black.opacity(0.28), in: Circle())
+                    .background(isTintedPlaceholder ? theme.surface : .black.opacity(0.28), in: Circle())
                 Spacer()
                 if streak > 0 {
                     streakBadge(streak)
@@ -428,10 +427,10 @@ private struct ProjectCard: View {
                     Text("Bugün")
                         .font(Theme.caption(12))
                         .fontWeight(.semibold)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(theme.hasTonalSurfaces ? theme.ink : .black)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
-                        .background(.white, in: Capsule())
+                        .background(theme.hasTonalSurfaces ? theme.surface : .white, in: Capsule())
                 }
             }
 
@@ -439,7 +438,7 @@ private struct ProjectCard: View {
 
             Text(project.title)
                 .font(.system(size: 24, weight: .bold, design: .default))
-                .foregroundStyle(.white)
+                .foregroundStyle(coverInk)
             HStack(spacing: 6) {
                 Text("\(count)")
                     .monospacedDigit()
@@ -447,7 +446,7 @@ private struct ProjectCard: View {
                 Text("kare · \(project.cadence.displayName)")
             }
             .font(Theme.caption(13))
-            .foregroundStyle(.white.opacity(0.92))
+            .foregroundStyle(isTintedPlaceholder ? theme.inkMuted : .white.opacity(0.92))
             .padding(.top, 3)
         }
         .padding(18)
@@ -459,23 +458,33 @@ private struct ProjectCard: View {
                     Image(uiImage: photo)
                         .resizable()
                         .scaledToFill()
+                } else if let wash = theme.coverWash(for: project.category) {
+                    wash
                 } else {
                     LinearGradient(
                         colors: [accent, accent.opacity(0.7)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 }
-                LinearGradient(
-                    colors: [.black.opacity(0.25), .clear, .black.opacity(0.55)],
-                    startPoint: .top, endPoint: .bottom
-                )
+                if !isTintedPlaceholder {
+                    LinearGradient(
+                        colors: [.black.opacity(0.25), .clear, .black.opacity(0.55)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
+        .shadow(color: .black.opacity(theme.hasTonalSurfaces ? 0.07 : 0.12), radius: 12, x: 0, y: 6)
         .overlay {
             if streak > 0 {
-                FireStreakBorder(cornerRadius: 24, isActive: isActive)
+                if theme.hasTonalSurfaces {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .strokeBorder(theme.accent.opacity(0.22), lineWidth: 1)
+                        .allowsHitTesting(false)
+                } else {
+                    FireStreakBorder(cornerRadius: 24, isActive: isActive)
+                }
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -493,11 +502,11 @@ private struct ProjectCard: View {
             Image(systemName: "flame.fill").font(.system(size: 11, weight: .semibold))
             Text("\(streak)").font(.system(size: 13, weight: .bold)).monospacedDigit()
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isTintedPlaceholder ? theme.ink : .white)
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
-        .background(.black.opacity(0.28), in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
+        .background(isTintedPlaceholder ? theme.surface : .black.opacity(0.28), in: Capsule())
+        .overlay(Capsule().strokeBorder(isTintedPlaceholder ? theme.accent.opacity(0.25) : .white.opacity(0.7), lineWidth: 1.5))
     }
 }
 

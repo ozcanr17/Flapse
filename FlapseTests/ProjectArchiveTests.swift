@@ -140,7 +140,12 @@ final class ProjectArchiveTests: XCTestCase {
         sourceContainer.mainContext.insert(entry)
         try sourceContainer.mainContext.save()
 
-        let url = try await ProjectArchive.write(project: project, format: .folder)
+        var progress: [Int] = []
+        let url = try await ProjectArchive.write(project: project, format: .folder) { completed, total in
+            XCTAssertEqual(total, 1)
+            progress.append(completed)
+        }
+        XCTAssertEqual(progress, [0, 1])
         temporaryURLs.append(url.deletingLastPathComponent())
 
         XCTAssertEqual(url.lastPathComponent, "Biz - Flapse")

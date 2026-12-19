@@ -23,26 +23,51 @@ struct SubjectClassifier: SubjectClassifying {
         let faceRequest = VNDetectFaceRectanglesRequest()
         let animalRequest = VNRecognizeAnimalsRequest()
         let classifyRequest = VNClassifyImageRequest()
-        try? handler.perform([faceRequest, animalRequest, classifyRequest])
+        // An unavailable model must not suppress results from the other requests.
+        try? handler.perform([faceRequest])
+        try? handler.perform([animalRequest])
+        try? handler.perform([classifyRequest])
 
         var kind: SubjectKind = .unknown
         var labels: [String] = []
+        var subjectBox: CGRect?
+        let faces = faceRequest.results?.filter { $0.confidence >= 0.45 } ?? []
+        let animals = animalRequest.results?.filter { $0.confidence >= 0.5 } ?? []
 
-        if let faces = faceRequest.results, !faces.isEmpty {
+        if !faces.isEmpty {
             kind = .person
-        } else if let animals = animalRequest.results, !animals.isEmpty {
+            subjectBox = largestFaceBox(faces)
+        } else if !animals.isEmpty {
             kind = .animal
-            labels = animals.compactMap { $0.labels.first?.identifier }
-        } else if let classifications = classifyRequest.results {
-            let top = classifications.filter { $0.confidence > 0.1 }.prefix(6)
-            labels = top.map(\.identifier)
-            kind = kindFromLabels(labels)
+            let subject = animals.max { priority($0.boundingBox, $0.confidence) < priority($1.boundingBox, $1.confidence) }
+            labels = subject?.labels.prefix(2).map(\.identifier) ?? []
+            subjectBox = subject?.boundingBox
+        } else {
+            // Profiles, distant faces and shots from behind still contain a person.
+            let people = VNDetectHumanRectanglesRequest()
+            people.upperBodyOnly = false
+            try? handler.perform([people])
+            if let person = people.results?.filter({ $0.confidence >= 0.6 })
+                .max(by: { priority($0.boundingBox, $0.confidence) < priority($1.boundingBox, $1.confidence) }) {
+                kind = .person
+                subjectBox = person.boundingBox
+            } else if let classifications = classifyRequest.results {
+                let top = classifications.filter { $0.confidence > 0.1 }.prefix(6)
+                labels = top.map(\.identifier)
+                kind = kindFromLabels(labels)
+                if kind == .object || kind == .plant {
+                    let attention = VNGenerateObjectnessBasedSaliencyImageRequest()
+                    try? handler.perform([attention])
+                    subjectBox = attention.results?.first?.salientObjects?
+                        .filter { $0.boundingBox.width * $0.boundingBox.height >= 0.08 }
+                        .max(by: { priority($0.boundingBox, $0.confidence) < priority($1.boundingBox, $1.confidence) })?.boundingBox
+                }
+            }
         }
 
         var focus = cgImage
-        if kind == .person,
-           let box = largestFaceBox(faceRequest.results),
-           let crop = faceCrop(cgImage, normalizedBox: box) {
+        if let box = subjectBox,
+           let crop = subjectCrop(cgImage, normalizedBox: box, padding: faces.isEmpty ? 0.18 : 0.45) {
             focus = crop
         }
 
@@ -56,7 +81,12 @@ struct SubjectClassifier: SubjectClassifying {
         faces?.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height })?.boundingBox
     }
 
-    private static func faceCrop(_ cgImage: CGImage, normalizedBox box: CGRect) -> CGImage? {
+    private static func priority(_ box: CGRect, _ confidence: Float) -> CGFloat {
+        let distance = hypot(box.midX - 0.5, box.midY - 0.5)
+        return box.width * box.height * CGFloat(confidence) / (1 + distance)
+    }
+
+    private static func subjectCrop(_ cgImage: CGImage, normalizedBox box: CGRect, padding: CGFloat) -> CGImage? {
         let width = CGFloat(cgImage.width)
         let height = CGFloat(cgImage.height)
         var rect = CGRect(
@@ -65,7 +95,7 @@ struct SubjectClassifier: SubjectClassifying {
             width: box.width * width,
             height: box.height * height
         )
-        rect = rect.insetBy(dx: -rect.width * 0.45, dy: -rect.height * 0.45)
+        rect = rect.insetBy(dx: -rect.width * padding, dy: -rect.height * padding)
         rect = rect.intersection(CGRect(x: 0, y: 0, width: width, height: height))
         guard rect.width >= 32, rect.height >= 32 else { return nil }
         return cgImage.cropping(to: rect.integral)
@@ -84,7 +114,12 @@ struct SubjectClassifier: SubjectClassifying {
         }
     }
 
-    private static func kindFromLabels(_ labels: [String]) -> SubjectKind {
+    static func kindFromLabels(_ labels: [String]) -> SubjectKind {
+        let tokens = labels.flatMap { $0.lowercased().split { !$0.isLetter } }
+        let people: Set<Substring> = ["person", "human", "portrait", "selfie", "man", "woman", "child", "people"]
+        let animals: Set<Substring> = ["animal", "dog", "cat", "kitten", "puppy", "bird", "horse", "rabbit"]
+        if tokens.contains(where: people.contains) { return .person }
+        if tokens.contains(where: animals.contains) { return .animal }
         let plantKeywords = ["plant", "flower", "tree", "leaf", "succulent", "cactus", "houseplant", "fern", "bonsai", "garden", "seedling", "fruit", "vegetable"]
         for label in labels {
             let lower = label.lowercased()

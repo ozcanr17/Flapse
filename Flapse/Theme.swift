@@ -10,13 +10,57 @@ struct ThemePalette: Equatable {
     let inkMuted: Color
     var isGlass: Bool = false
     var glow: Color? = nil
+    var accentWash: Color? = nil
 
-    /// Vurgu zemini üzerinde daha yüksek kontrast veren sistem metin rengini seçer.
-    var accentForeground: Color {
-        let accentLuminance = UIColor(accent)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-            .relativeLuminance
-        return accentLuminance > 0.18 ? .black : .white
+    var hasTonalSurfaces: Bool { accentWash != nil }
+
+    func projectAccent(for category: ProjectCategory) -> Color {
+        hasTonalSurfaces ? accent : Theme.accent(for: category)
+    }
+
+    func coverWash(for category: ProjectCategory) -> Color? {
+        guard let accentWash else { return nil }
+        switch category {
+        case .plant, .pet, .interiorDecor, .video:
+            return surface.mix(with: secondary, by: 0.12)
+        case .other, .selfPortrait, .fitness:
+            return surface
+        default:
+            return accentWash
+        }
+    }
+}
+
+struct FilledControlColors {
+    let foreground: Color
+    let background: Color
+
+    init(tint: Color, colorScheme: ColorScheme) {
+        let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        let source = UIColor(tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        let luminance = source.relativeLuminance
+        if luminance >= 0.80 && source.hasPaleComponents {
+            foreground = Color(hex: "17171A")
+            background = Color(uiColor: source)
+        } else {
+            foreground = .white
+            let maxLuminance: CGFloat = 0.16
+            if luminance <= maxLuminance {
+                background = Color(uiColor: source)
+                return
+            }
+            var lower: CGFloat = 0
+            var upper: CGFloat = 1
+            for _ in 0..<10 {
+                let fraction = (lower + upper) / 2
+                if source.blended(with: .black, fraction: fraction).relativeLuminance > maxLuminance {
+                    lower = fraction
+                } else {
+                    upper = fraction
+                }
+            }
+            background = Color(uiColor: source.blended(with: .black, fraction: upper))
+        }
     }
 }
 
@@ -32,17 +76,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var displayName: String {
-        switch self {
-        case .filmNegative: String(localized: "Negatif", bundle: .appLanguage)
-        case .cyber:        String(localized: "Grafit", bundle: .appLanguage)
-        case .darkroom:     String(localized: "Karanlık Oda", bundle: .appLanguage)
-        case .fjord:        String(localized: "Fiyort", bundle: .appLanguage)
-        case .paper:        String(localized: "Kâğıt", bundle: .appLanguage)
-        case .coastal:      String(localized: "Sahil", bundle: .appLanguage)
-        }
-    }
-
     var preferredColorScheme: ColorScheme? {
         switch self {
         case .filmNegative, .paper, .coastal: .light
@@ -57,66 +90,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case "bright": return .paper
         case "lavender": return .filmNegative
         default: return .filmNegative
-        }
-    }
-
-    var palette: ThemePalette {
-        switch self {
-        case .filmNegative:
-            ThemePalette(
-                accent: Color(hex: "2E8B57"),
-                secondary: Color(hex: "1F6B6E"),
-                canvas: Color(hex: "F3F0EA"),
-                surface: Color(hex: "FFFFFF"),
-                ink: Color(hex: "241F1B"),
-                inkMuted: Color(hex: "6E675E")
-            )
-        case .cyber:
-            ThemePalette(
-                accent: Color(hex: "6FA8DC"),
-                secondary: Color(hex: "9AA4B2"),
-                canvas: Color(hex: "0F1115"),
-                surface: Color(hex: "1A1D23"),
-                ink: Color(hex: "F2F3F5"),
-                inkMuted: Color(hex: "9AA0A8")
-            )
-        case .darkroom:
-            ThemePalette(
-                accent: Color(hex: "E3A23B"),
-                secondary: Color(hex: "C4574A"),
-                canvas: Color(hex: "121110"),
-                surface: Color(hex: "1F1C18"),
-                ink: Color(hex: "F4EDE1"),
-                inkMuted: Color(hex: "9A9187")
-            )
-        case .fjord:
-            ThemePalette(
-                accent: Color(hex: "88BDE6"),
-                secondary: Color(hex: "80C29D"),
-                canvas: Color(hex: "0D1820"),
-                surface: Color(hex: "172832"),
-                ink: Color(hex: "EDF6F8"),
-                inkMuted: Color(hex: "9BB0B7")
-            )
-        case .paper:
-            ThemePalette(
-                accent: Color(hex: "A43B34"),
-                secondary: Color(hex: "2F5D50"),
-                canvas: Color(hex: "F6F0E4"),
-                surface: Color(hex: "FFFBF2"),
-                ink: Color(hex: "1E1A17"),
-                inkMuted: Color(hex: "746B61")
-            )
-        case .coastal:
-            ThemePalette(
-                accent: Color(hex: "007C91"),
-                secondary: Color(hex: "D96B35"),
-                canvas: Color(hex: "EAF6F7"),
-                surface: Color(hex: "FBFFFF"),
-                ink: Color(hex: "14343A"),
-                // Açık zemin üzerinde normal boyutlu metin için WCAG AA >= 4.5:1.
-                inkMuted: Color(hex: "587174")
-            )
         }
     }
 }
@@ -307,6 +280,13 @@ private extension UIColor {
         return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
     }
 
+    var hasPaleComponents: Bool {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        return getRed(&red, green: &green, blue: &blue, alpha: nil) && min(red, green, blue) >= 0.78
+    }
+
     func blended(with other: UIColor, fraction: CGFloat) -> UIColor {
         let amount = min(max(fraction, 0), 1)
         var red: CGFloat = 0
@@ -336,13 +316,25 @@ struct LiquidGlassStyle<S: InsettableShape>: ViewModifier {
     var interactive: Bool = false
     var scrimOpacity: Double = 0
     var clear: Bool = false
+    var opaqueFallback: Color? = nil
     @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    init(shape: S, tint: Color? = nil, interactive: Bool = false, scrimOpacity: Double = 0,
+         clear: Bool = false, opaqueFallback: Color? = nil) {
+        self.shape = shape
+        self.tint = tint
+        self.interactive = interactive
+        self.scrimOpacity = scrimOpacity
+        self.clear = clear
+        self.opaqueFallback = opaqueFallback
+    }
 
     func body(content: Content) -> some View {
         if reduceTransparency {
             content
-                .background(shape.fill(theme.surface))
+                .background(shape.fill(opaqueFallback ?? theme.surface))
                 .clipShape(shape)
                 .overlay {
                     shape.strokeBorder(theme.inkMuted.opacity(0.16), lineWidth: 0.5)
@@ -351,6 +343,16 @@ struct LiquidGlassStyle<S: InsettableShape>: ViewModifier {
             content
                 .clipShape(shape)
                 .glassEffect(glass, in: shape)
+                .overlay {
+                    if !clear && scrimOpacity == 0 {
+                        shape.strokeBorder(
+                            .white.opacity(colorScheme == .dark ? 0.15 : 0.34),
+                            lineWidth: 0.5
+                        )
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
+                }
         } else {
             content
                 .background {
@@ -396,6 +398,8 @@ struct LiquidGlassStyle<S: InsettableShape>: ViewModifier {
             glass = glass.tint(tint)
         } else if scrimOpacity > 0 {
             glass = glass.tint(theme.surface.opacity(scrimOpacity))
+        } else if !clear {
+            glass = glass.tint(theme.surface.opacity(interactive ? 0.16 : 0.24))
         }
         if interactive { glass = glass.interactive() }
         return glass
@@ -403,8 +407,25 @@ struct LiquidGlassStyle<S: InsettableShape>: ViewModifier {
 }
 
 struct CardBackground: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    private var surfaceTint: Color {
+        if #available(iOS 26.0, *) {
+            return theme.surface.opacity(0.36)
+        }
+        return theme.surface.opacity(0.60)
+    }
+
     func body(content: Content) -> some View {
-        content.liquidGlassStyle()
+        if theme.hasTonalSurfaces {
+            content.modifier(LiquidGlassStyle(
+                shape: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous),
+                tint: surfaceTint,
+                opaqueFallback: theme.surface
+            ))
+        } else {
+            content.liquidGlassStyle()
+        }
     }
 }
 
@@ -474,25 +495,72 @@ struct GlassSurface: ViewModifier {
     }
 }
 
-struct PrimaryButtonStyle: ButtonStyle {
+private struct FilledControlSurface<S: Shape>: ViewModifier {
+    let tint: Color
+    let shape: S
+    let isFilled: Bool
     @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    init(tint: Color, shape: S, isFilled: Bool) {
+        self.tint = tint
+        self.shape = shape
+        self.isFilled = isFilled
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let colors = isFilled ? FilledControlColors(tint: tint, colorScheme: colorScheme) : nil
+        let label = content.foregroundStyle(colors?.foreground ?? theme.ink)
+        if #available(iOS 26.0, *), !reduceTransparency, let colors {
+            label.glassEffect(.regular.tint(colors.background), in: shape)
+        } else {
+            label.background(colors?.background ?? theme.surface, in: shape)
+        }
+    }
+}
+
+extension View {
+    func filledControlSurface(tint: Color, in shape: some Shape, isFilled: Bool = true) -> some View {
+        modifier(FilledControlSurface(tint: tint, shape: shape, isFilled: isFilled))
+    }
+}
+
+struct PrimaryButtonStyle: ButtonStyle {
+    var tint: Color? = nil
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.isEnabled) private var isEnabled
 
+    init(tint: Color? = nil) {
+        self.tint = tint
+    }
+
+    private var shadowOpacity: Double {
+        guard isEnabled else { return 0 }
+        if #available(iOS 26.0, *), !reduceTransparency { return 0.07 }
+        return 0.12
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let colors = FilledControlColors(tint: tint ?? theme.accent, colorScheme: colorScheme)
+        return configuration.label
             // Metin boyutu kullanıcının Dynamic Type tercihine uyar; sabit 17 pt
             // erişilebilirlik denetiminde büyütülemeyen kontrol olarak işaretleniyordu.
             .font(.headline.weight(.semibold))
-            .foregroundStyle(theme.accentForeground)
+            .foregroundStyle(isEnabled ? colors.foreground : theme.inkMuted)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .liquidGlassStyle(
-                cornerRadius: 14,
-                tint: isEnabled ? theme.accent : theme.inkMuted.opacity(0.4),
-                interactive: isEnabled
-            )
-            .shadow(color: .black.opacity(isEnabled ? 0.12 : 0), radius: 8, x: 0, y: 3)
+            .modifier(LiquidGlassStyle(
+                shape: RoundedRectangle(cornerRadius: 14, style: .continuous),
+                tint: isEnabled ? colors.background : theme.inkMuted.opacity(0.4),
+                interactive: isEnabled,
+                opaqueFallback: isEnabled ? colors.background : theme.surface
+            ))
+            .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 3)
             .opacity(configuration.isPressed ? 0.85 : (isEnabled ? 1 : 0.6))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: configuration.isPressed)
@@ -502,6 +570,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var flapsePrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    static func flapsePrimary(tint: Color) -> PrimaryButtonStyle { PrimaryButtonStyle(tint: tint) }
 }
 
 struct GlassIconButtonStyle: ButtonStyle {

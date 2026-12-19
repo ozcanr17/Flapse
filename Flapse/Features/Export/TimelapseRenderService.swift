@@ -1,8 +1,17 @@
 import AVFoundation
 import BackgroundTasks
 import Foundation
+import OSLog
 import SwiftData
 import UIKit
+
+enum RenderBackgroundProgressPreference {
+    static let storageKey = "render.systemBackgroundProgressEnabled"
+
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: storageKey)
+    }
+}
 
 enum TimelapseLibrary {
     @MainActor private static var pendingFileNames: Set<String> = []
@@ -126,8 +135,16 @@ enum TimelapseLibrary {
 final class TimelapseRenderService {
 
     static let shared = TimelapseRenderService()
+    private let progressLog = Logger(subsystem: "rozcan.Flapse", category: "SystemRenderProgress")
 
     private init() {
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { _ in
+            // The request must be submitted while the app is still foregrounded.
+            // Deferring this to an async task or didEnterBackground can miss that window.
+            MainActor.assumeIsolated { TimelapseRenderService.shared.prepareForBackground() }
+        }
         NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in
@@ -139,7 +156,7 @@ final class TimelapseRenderService {
     }
 
     private func resumeBackgroundFailures() {
-        for job in jobs where job.viewModel.retryAfterBackgroundFailure() {
+        for job in jobs where renderRuns[job.id] == nil && job.viewModel.retryAfterBackgroundFailure() {
             rearm(job)
         }
     }
@@ -154,9 +171,10 @@ final class TimelapseRenderService {
 
     private(set) var jobs: [Job] = []
     private var backgroundTasks: [UUID: UIBackgroundTaskIdentifier] = [:]
+    private var renderRuns: [UUID: UUID] = [:]
     private var continuedTasks: [UUID: BGTask] = [:]
-    private var registeredContinuedIdentifiers: Set<String> = []
-    private var systemActivityJobs: Set<UUID> = []
+    private var requestedRuns: Set<UUID> = []
+    private var systemProgressTasks: [UUID: Task<Void, Never>] = [:]
 
     var activeJobs: [Job] {
         jobs.filter { $0.viewModel.phase == .rendering }
@@ -187,49 +205,66 @@ final class TimelapseRenderService {
         return job.viewModel
     }
 
-    func didStartRender(for project: Project) {
-        guard let job = jobs.first(where: { $0.id == project.id }) else { return }
+    func didStartRender(for project: Project, viewModel: TimelapseExportViewModel) {
+        // Saving the previous result removes its job from the project list,
+        // but the still-open studio may start another render on the same model.
+        let job = Job(id: project.id, title: project.title, startedAt: .now, viewModel: viewModel)
+        if let index = jobs.firstIndex(where: { $0.id == project.id }) {
+            jobs[index] = job
+        } else {
+            jobs.append(job)
+        }
         rearm(job)
     }
 
     private func rearm(_ job: Job) {
+        guard job.viewModel.phase == .rendering, renderRuns[job.id] == nil else { return }
         let id = job.id
-        let usesSystemActivity = requestContinuedProcessing(for: job)
-        if backgroundTasks[id] == nil {
-            backgroundTasks[id] = UIApplication.shared.beginBackgroundTask(withName: "timelapse-render") { [weak self] in
-                Task { @MainActor in self?.endBackgroundTask(for: id) }
+        let run = UUID()
+        renderRuns[id] = run
+        endBackgroundTask(for: id)
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "timelapse-render") { [weak self] in
+            Task { @MainActor in
+                guard let self, self.renderRuns[id] == run, self.continuedTasks[run] == nil else { return }
+                job.viewModel.pauseForBackgroundExpiration()
+                self.finishRun(id: id, outcome: .interrupted)
+                if UIApplication.shared.applicationState == .active {
+                    self.resumeBackgroundFailures()
+                }
             }
         }
-        if !usesSystemActivity {
-            RenderActivityCenter.start(id: id, title: job.title)
-        }
-        Task {
-            while job.viewModel.phase == .rendering {
-                if !usesSystemActivity {
-                    RenderActivityCenter.update(id: id, progress: job.viewModel.progress)
-                }
-                if #available(iOS 26.0, *),
-                   let task = continuedTasks[id] as? BGContinuedProcessingTask {
-                    task.progress.completedUnitCount = Int64(job.viewModel.progress * 100)
-                }
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
+        backgroundTasks[id] = backgroundTask
         Task {
             await job.viewModel.waitForRender()
-            endBackgroundTask(for: id)
-            let usedSystemActivity = systemActivityJobs.contains(id)
-            finishContinuedTask(for: id, success: {
-                if case .finished = job.viewModel.phase { return true }
-                return false
-            }())
+            guard renderRuns[id] == run else { return }
             if case .finished = job.viewModel.phase {
-                if !usedSystemActivity {
-                    RenderActivityCenter.finish(id: id, success: true)
-                }
-            } else if !job.viewModel.failedInBackground {
-                if !usedSystemActivity {
-                    RenderActivityCenter.finish(id: id, success: false)
+                finishRun(id: id, outcome: .ready)
+            } else {
+                finishRun(id: id, outcome: .interrupted)
+            }
+        }
+    }
+
+    private func prepareForBackground() {
+        guard RenderBackgroundProgressPreference.isEnabled() else { return }
+        for job in activeJobs {
+            let id = job.id
+            guard let run = renderRuns[id], systemProgressTasks[run] == nil else { continue }
+            let title = String(localized: "Timelapse", bundle: .appLanguage)
+            let scheduled = submitContinuedRender(id: id, run: run, title: title)
+            if scheduled {
+                requestedRuns.insert(run)
+            } else {
+                RenderActivityCenter.start(id: run, title: title, progress: job.viewModel.progress)
+            }
+            systemProgressTasks[run] = Task {
+                while !Task.isCancelled, renderRuns[id] == run, job.viewModel.phase == .rendering {
+                    if #available(iOS 26.0, *), let task = continuedTasks[run] as? BGContinuedProcessingTask {
+                        task.progress.completedUnitCount = progressUnits(job.viewModel.progress)
+                    } else if !scheduled {
+                        RenderActivityCenter.update(id: run, progress: job.viewModel.progress)
+                    }
+                    try? await Task.sleep(for: .seconds(1))
                 }
             }
         }
@@ -238,26 +273,16 @@ final class TimelapseRenderService {
     func cancel(projectID: UUID) {
         guard let job = jobs.first(where: { $0.id == projectID }) else { return }
         job.viewModel.cancel()
-        if !systemActivityJobs.contains(projectID) {
-            RenderActivityCenter.finish(id: projectID, success: false)
-        }
-        endBackgroundTask(for: projectID)
-        finishContinuedTask(for: projectID, success: false)
+        finishRun(id: projectID, outcome: .cancelled)
     }
-
     func discard(projectID: UUID) {
         cancel(projectID: projectID)
         jobs.removeAll { $0.id == projectID }
     }
 
-    func saveToLibrary(projectID: UUID, context: ModelContext) async -> SavedTimelapse? {
-        guard let job = jobs.first(where: { $0.id == projectID }),
-              case .finished(let url) = job.viewModel.phase else { return nil }
-        let saved = try? await TimelapseLibrary.save(videoURL: url, title: job.title, context: context)
-        if saved != nil {
-            jobs.removeAll { $0.id == projectID }
-        }
-        return saved
+    func saveToLibrary(projectID: UUID, title: String, url: URL, context: ModelContext) async throws {
+        _ = try await TimelapseLibrary.save(videoURL: url, title: title, context: context)
+        jobs.removeAll { $0.id == projectID && $0.viewModel.phase == .finished(url) }
     }
 
     private func endBackgroundTask(for id: UUID) {
@@ -266,68 +291,84 @@ final class TimelapseRenderService {
         }
     }
 
-    private func requestContinuedProcessing(for job: Job) -> Bool {
+    private func submitContinuedRender(id: UUID, run: UUID, title: String) -> Bool {
         guard #available(iOS 26.0, *) else { return false }
-        let identifier = continuedIdentifier(for: job.id)
-        if !registeredContinuedIdentifiers.contains(identifier) {
-            let registered = BGTaskScheduler.shared.register(
-                forTaskWithIdentifier: identifier,
-                using: .main
-            ) { [weak self] task in
-                guard let continuedTask = task as? BGContinuedProcessingTask else {
+        let identifier = "rozcan.Flapse.timelapse.\(run.uuidString)"
+        guard BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main, launchHandler: { [weak self] task in
+            MainActor.assumeIsolated {
+                guard let self, let task = task as? BGContinuedProcessingTask,
+                      self.renderRuns[id] == run,
+                      let job = self.activeJobs.first(where: { $0.id == id }) else {
                     task.setTaskCompleted(success: false)
                     return
                 }
-                Task { @MainActor in
-                    self?.attach(continuedTask, to: job.id)
+                self.continuedTasks[run] = task
+                task.progress.totalUnitCount = 100
+                task.progress.completedUnitCount = self.progressUnits(job.viewModel.progress)
+                task.expirationHandler = { [weak self] in
+                    Task { @MainActor in
+                        guard let self, self.renderRuns[id] == run else { return }
+                        job.viewModel.pauseForBackgroundExpiration()
+                        self.finishRun(id: id, outcome: .interrupted)
+                        if UIApplication.shared.applicationState == .active {
+                            self.resumeBackgroundFailures()
+                        }
+                    }
                 }
+                self.endBackgroundTask(for: id)
             }
-            guard registered else { return false }
-            registeredContinuedIdentifiers.insert(identifier)
-        }
-
+        }) else { return false }
         let request = BGContinuedProcessingTaskRequest(
             identifier: identifier,
-            title: job.title,
-            subtitle: String(localized: "Timelapse hazırlanıyor…", bundle: .appLanguage)
+            title: title,
+            subtitle: String(localized: "Timelapse oluşturuluyor…", bundle: .appLanguage)
         )
         request.strategy = .queue
         do {
             try BGTaskScheduler.shared.submit(request)
-            systemActivityJobs.insert(job.id)
+            progressLog.debug("Continued render submitted on foreground exit")
             return true
         } catch {
+            progressLog.info("Continued render submission unavailable: \(error.localizedDescription, privacy: .public)")
             return false
         }
     }
 
-    @available(iOS 26.0, *)
-    private func attach(_ task: BGContinuedProcessingTask, to id: UUID) {
-        guard let job = jobs.first(where: { $0.id == id }), job.viewModel.phase == .rendering else {
-            task.setTaskCompleted(success: false)
-            return
-        }
-        continuedTasks[id] = task
-        task.progress.totalUnitCount = 100
-        task.progress.completedUnitCount = Int64(job.viewModel.progress * 100)
-        task.expirationHandler = { [weak self] in
-            Task { @MainActor in
-                self?.jobs.first(where: { $0.id == id })?.viewModel.pauseForBackgroundExpiration()
-                self?.finishContinuedTask(for: id, success: false)
+    private enum Outcome: Equatable {
+        case ready, cancelled, interrupted
+
+        var subtitle: String {
+            switch self {
+            case .ready: String(localized: "Timelapse hazır", bundle: .appLanguage)
+            case .cancelled: String(localized: "İptal", bundle: .appLanguage)
+            case .interrupted: String(localized: "Video tamamlanmadı", bundle: .appLanguage)
             }
+        }
+    }
+
+    private func finishRun(id: UUID, outcome: Outcome) {
+        if let run = renderRuns.removeValue(forKey: id) {
+            systemProgressTasks.removeValue(forKey: run)?.cancel()
+            let task = continuedTasks.removeValue(forKey: run)
+            if let task {
+                if #available(iOS 26.0, *), let continued = task as? BGContinuedProcessingTask {
+                    // The checkmark animation does not replace the caller-provided subtitle.
+                    continued.updateTitle(continued.title, subtitle: outcome.subtitle)
+                    if outcome == .ready { continued.progress.completedUnitCount = 100 }
+                }
+                task.expirationHandler = nil
+                task.setTaskCompleted(success: outcome == .ready)
+            }
+            if requestedRuns.remove(run) != nil, task == nil, #available(iOS 26.0, *) {
+                BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: "rozcan.Flapse.timelapse.\(run.uuidString)")
+            }
+            RenderActivityCenter.finish(id: run, success: outcome == .ready)
         }
         endBackgroundTask(for: id)
     }
 
-    private func finishContinuedTask(for id: UUID, success: Bool) {
-        if #available(iOS 26.0, *), let task = continuedTasks.removeValue(forKey: id) {
-            task.setTaskCompleted(success: success)
-        }
-        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: continuedIdentifier(for: id))
-        systemActivityJobs.remove(id)
+    private func progressUnits(_ progress: Double) -> Int64 {
+        progress.isFinite ? min(99, Int64(min(max(progress, 0), 1) * 100)) : 0
     }
 
-    private func continuedIdentifier(for id: UUID) -> String {
-        "rozcan.Flapse.timelapse.\(id.uuidString)"
-    }
 }

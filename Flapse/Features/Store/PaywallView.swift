@@ -27,8 +27,13 @@ struct PaywallView: View {
                         header
                         featureList
                         packageList
-                        restoreButton
-                        legalText
+                        VStack(spacing: 12) {
+                            restoreButton
+                            legalText
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(16)
+                        .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: theme.surface)
                     }
                     .padding(20)
                     .padding(.top, 12)
@@ -72,11 +77,11 @@ struct PaywallView: View {
         VStack(spacing: 12) {
             ProFeatureRow(icon: "infinity", title: "Sınırsız proje", subtitle: "İstediğin kadar hikaye takip et")
             ProFeatureRow(icon: "scope", title: "Manuel hizalama", subtitle: "Her kareyi elle hizala, döndür ve yakınlaştır")
-            ProFeatureRow(icon: "icloud.fill", title: "iCloud yedekleme", subtitle: "Fotoğrafların hep güvende")
+            ProFeatureRow(icon: "icloud.fill", title: "iCloud yedekleme", subtitle: "Proje ve fotoğraflar iCloud ile eşitlenir. Video klipler ve kaydedilen timelapse dosyaları bu cihazda saklanır.")
             ProFeatureRow(icon: "person.2.fill", title: "Birlikte Çekim", subtitle: "Arkadaşını davet et; aynı projeye ikiniz de kare ekleyin, önceki kareleri birlikte görün")
             ProFeatureRow(icon: "photo.on.rectangle.angled", title: "Sınırsız fotoğraf aktarımı", subtitle: "14 kare sınırı olmadan içe aktar")
             ProFeatureRow(icon: "wand.and.rays", title: "Otomatik proje ayırma", subtitle: "Kare doğru projeye kendiliğinden gitsin")
-            ProFeatureRow(icon: "film", title: "4K, filigransız export", subtitle: "Paylaşıma hazır video")
+            ProFeatureRow(icon: "film", title: "Yüksek çözünürlüklü, filigransız dışa aktarma", subtitle: "Paylaşıma hazır video")
         }
         .padding(18)
         .background(.white.opacity(0.12))
@@ -138,7 +143,7 @@ struct PaywallView: View {
     private var ctaTitle: LocalizedStringKey {
         if viewModel.isPurchasing { return "İşleniyor…" }
         let selected = viewModel.packages.first { $0.id == selectedPackageID }
-        return selected?.hasTrial == true ? "7 Gün Ücretsiz Başla" : "Devam Et"
+        return selected?.hasTrial == true ? "Ücretsiz denemeyi başlat" : "Devam Et"
     }
 
     private func badge(for package: StorePackage) -> LocalizedStringKey? {
@@ -152,24 +157,35 @@ struct PaywallView: View {
             Task { await viewModel.restore(); if viewModel.isPro { dismiss() } }
         }
         .font(Theme.caption(13))
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(theme.ink)
+        .frame(minHeight: 44)
         .disabled(viewModel.isPurchasing)
     }
 
     private var legalText: some View {
         VStack(spacing: 10) {
             Text(legalDisclosure)
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.6))
+                .font(.footnote)
+                .foregroundStyle(theme.ink)
                 .multilineTextAlignment(.center)
 
-            HStack(spacing: 6) {
-                Link("Kullanım Koşulları", destination: LegalLinks.termsOfUse)
-                Text("·").foregroundStyle(.white.opacity(0.4))
-                Link("Gizlilik Politikası", destination: LegalLinks.privacyPolicy)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { legalLinks }
+                VStack(spacing: 0) { legalLinks }
             }
-            .font(.caption2.weight(.semibold))
-            .tint(.white.opacity(0.85))
+            .font(.footnote.weight(.semibold))
+            .tint(theme.ink)
+        }
+    }
+
+    private var legalLinks: some View {
+        Group {
+            Link(destination: LegalLinks.termsOfUse) {
+                Text("Kullanım Koşulları").underline().frame(minHeight: 44)
+            }
+            Link(destination: LegalLinks.privacyPolicy) {
+                Text("Gizlilik Politikası").underline().frame(minHeight: 44)
+            }
         }
     }
 
@@ -182,8 +198,8 @@ struct PaywallView: View {
         if selected?.id == StoreProduct.lifetime.rawValue {
             return "Ömür boyu erişim tek seferlik bir satın alımdır; yinelenen ücret yoktur."
         }
-        if selected?.hasTrial == true {
-            return "Abonelikler 7 günlük ücretsiz denemeyle başlar; deneme bitmeden en az 24 saat önce iptal etmezsen abonelik otomatik başlar ve dönem sonunda yenilenir. Ücret Apple Kimliği hesabından tahsil edilir. Ömür boyu seçenek tek seferlik bir satın alımdır. Aboneliğini App Store hesap ayarlarından yönetebilir veya iptal edebilirsin."
+        if let selected, let trial = selected.trialLength, let period = selected.billingPeriod {
+            return "\(trial) ücretsiz, ardından \(selected.displayPrice) / \(period). İptal edilmezse abonelik otomatik yenilenir. App Store’da yönetebilir veya iptal edebilirsin."
         }
         return "Abonelik otomatik yenilenir; istediğin zaman Ayarlar’dan iptal edebilirsin."
     }
@@ -232,11 +248,11 @@ private struct PackageCard: View {
                                 .clipShape(Capsule())
                         }
                     }
-                    Text(package.displayPrice)
+                    Text(verbatim: package.billingPeriod.map { "\(package.displayPrice) / \($0)" } ?? package.displayPrice)
                         .font(Theme.body(15)).monospacedDigit()
                         .foregroundStyle(theme.inkMuted)
-                    if package.hasTrial {
-                        Text("İlk 7 gün ücretsiz")
+                    if let trial = package.trialLength {
+                        Text("\(trial) ücretsiz")
                             .font(Theme.caption(12))
                             .foregroundStyle(theme.accent)
                     }
@@ -247,8 +263,8 @@ private struct PackageCard: View {
                     .foregroundStyle(isSelected ? theme.accent : theme.inkMuted.opacity(0.4))
             }
             .padding(16)
-            .background(theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: theme.surface,
+                                 tint: isSelected ? theme.accent.opacity(0.10) : nil, interactive: true)
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(isSelected ? theme.accent : .clear, lineWidth: 2)

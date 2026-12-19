@@ -14,10 +14,11 @@ struct RenderActivityAttributes: ActivityAttributes {
 enum RenderActivityCenter {
 
     private static var activities: [UUID: Activity<RenderActivityAttributes>] = [:]
+    private static var updates: [UUID: Task<Void, Never>] = [:]
 
-    static func start(id: UUID, title: String) {
+    static func start(id: UUID, title: String, progress: Double) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled, activities[id] == nil else { return }
-        let state = RenderActivityAttributes.ContentState(progress: 0, isFinished: false)
+        let state = progressState(progress)
         activities[id] = try? Activity.request(
             attributes: RenderActivityAttributes(title: title),
             content: ActivityContent(state: state, staleDate: nil)
@@ -25,30 +26,30 @@ enum RenderActivityCenter {
     }
 
     static func update(id: UUID, progress: Double) {
-        guard let activity = activities[id] else { return }
-        let state = RenderActivityAttributes.ContentState(progress: min(max(progress, 0), 1), isFinished: false)
-        Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+        guard let activity = activities[id], updates[id] == nil else { return }
+        let state = progressState(progress)
+        updates[id] = Task {
+            await activity.update(ActivityContent(state: state, staleDate: nil))
+            updates.removeValue(forKey: id)
+        }
     }
 
     static func finish(id: UUID, success: Bool) {
         guard let activity = activities.removeValue(forKey: id) else { return }
+        let pending = updates.removeValue(forKey: id)
         Task {
+            // No stale "creating" write may arrive after the terminal update.
+            await pending?.value
             if success {
                 let state = RenderActivityAttributes.ContentState(progress: 1, isFinished: true)
-                let content = ActivityContent(state: state, staleDate: nil)
-                await activity.update(
-                    content,
-                    alertConfiguration: AlertConfiguration(
-                        title: "\(String(localized: "Timelapse hazır", bundle: .appLanguage))",
-                        body: "\(String(localized: "Videon oluşturuldu, kaydetmeyi unutma.", bundle: .appLanguage))",
-                        sound: .default
-                    )
-                )
-                try? await Task.sleep(for: .seconds(3))
-                await activity.end(content, dismissalPolicy: .after(.now + 60 * 10))
+                await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .immediate)
             } else {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         }
+    }
+
+    private static func progressState(_ progress: Double) -> RenderActivityAttributes.ContentState {
+        .init(progress: progress.isFinite ? min(max(progress, 0), 0.99) : 0, isFinished: false)
     }
 }

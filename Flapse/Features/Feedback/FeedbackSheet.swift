@@ -40,14 +40,9 @@ struct FeedbackSheet: View {
     private var form: some View {
         List {
             Section {
-                Picker(selection: $viewModel.kind) {
-                    ForEach(FeedbackKind.allCases) { kind in
-                        Text(kind.title).tag(kind)
-                    }
-                } label: {
-                    Text("Konu")
+                FlapseSegmentedControl(label: "Konu", options: FeedbackKind.allCases, selection: $viewModel.kind) {
+                    Text($0.title)
                 }
-                .pickerStyle(.segmented)
                 .disabled(viewModel.state == .sending)
             } footer: {
                 Text(viewModel.kind.prompt)

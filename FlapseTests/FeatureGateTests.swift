@@ -42,4 +42,37 @@ final class FeatureGateTests: XCTestCase {
     func test_proKullanici_sinirsizKareEkleyebilir() {
         XCTAssertTrue(FeatureGate.canAddEntry(isPro: true, currentEntryCount: 500))
     }
+
+    func testOnlyNewestProjectCanBeAccessedAfterProExpires() {
+        let older = UUID()
+        let newest = UUID()
+        let projects = [(id: older, createdAt: Date.distantPast), (id: newest, createdAt: Date.now)]
+        let unlocked = FeatureGate.unlockedProjectID(isPro: false, projects: projects)
+        XCTAssertEqual(unlocked, newest)
+        XCTAssertFalse(FeatureGate.canAccessProject(isPro: false, projectID: older, unlockedProjectID: unlocked))
+        XCTAssertTrue(FeatureGate.canAccessProject(isPro: false, projectID: newest, unlockedProjectID: unlocked))
+        XCTAssertTrue(FeatureGate.canAccessProject(isPro: true, projectID: older, unlockedProjectID: nil))
+        XCTAssertFalse(FeatureGate.canAccessProject(isPro: false, projectID: older, unlockedProjectID: nil))
+    }
+
+    func testProjectUnlockIsIndependentOfListOrderIfTimestampsTie() {
+        let first = (id: UUID(), createdAt: Date.distantPast)
+        let second = (id: UUID(), createdAt: Date.distantPast)
+        XCTAssertEqual(
+            FeatureGate.unlockedProjectID(isPro: false, projects: [first, second]),
+            FeatureGate.unlockedProjectID(isPro: false, projects: [second, first])
+        )
+    }
+
+    func testSystemRenderProgressRequiresExplicitOptIn() throws {
+        let suite = "flapse.render-progress.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = RenderBackgroundProgressPreference.storageKey
+        XCTAssertFalse(RenderBackgroundProgressPreference.isEnabled(in: defaults))
+        defaults.set(true, forKey: key)
+        XCTAssertTrue(RenderBackgroundProgressPreference.isEnabled(in: defaults))
+        defaults.set(false, forKey: key)
+        XCTAssertFalse(RenderBackgroundProgressPreference.isEnabled(in: defaults))
+    }
 }

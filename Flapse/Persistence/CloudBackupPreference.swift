@@ -28,6 +28,7 @@ enum CloudBackupPreference {
 
     static func setEnabled(_ enabled: Bool) {
         UserDefaults.standard.set(enabled, forKey: preferenceKey)
+        UserDefaults.standard.set(true, forKey: restartRequiredKey)
         let store = NSUbiquitousKeyValueStore.default
         store.set(enabled, forKey: preferenceKey)
         store.synchronize()

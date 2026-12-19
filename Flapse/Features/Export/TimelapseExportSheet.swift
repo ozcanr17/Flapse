@@ -31,17 +31,20 @@ struct TimelapseExportSheet: View {
     @State private var keepsClipAudio = true
     @State private var showPaywall = false
     @State private var speedX: Double = 1.0
+    @State private var slowEndingFrames = 0
     @State private var zoomX: Double = 1.0
     @State private var soundtrackTitle: String?
     @State private var soundtrackURL: URL?
     @State private var bundledBeats: [Double]?
     @State private var beatSync = false
+    @State private var manualCutTimes: [Double]?
     @State private var isPickingMusic = false
     @State private var soundtrackStartTime: Double = 0
     @State private var isAdjustingStart = false
     @State private var isAdjustingSyncAfterRender = false
     @State private var aiCaption: String?
-    @State private var isWritingCaption = false
+    @State private var captionRequestURL: URL?
+    @State private var captionCopied = false
     @State private var aspect: TimelapseAspect = .threeFour
     @State private var overlay = TimelapseOverlayOptions()
     @State private var noteDraft = ""
@@ -52,16 +55,17 @@ struct TimelapseExportSheet: View {
     @State private var transition: TimelapseTransition = .cut
     @State private var showManualAlign = false
     @State private var isStale = true
-    @State private var poster: UIImage?
     @State private var savedToPhotos = false
     @State private var savedToLibrary = false
+    @State private var savingToLibrary = false
+    @State private var savingToPhotos = false
+    @State private var showSaveFailure = false
     @State private var showPhotosDenied = false
     @Environment(\.requestReview) private var requestReview
     @AppStorage("review.promptedVersion") private var reviewPromptedVersion = ""
 
     private var captionDayCount: Int {
-        guard let first = frames.first?.capturedAt, let last = frames.last?.capturedAt else { return frames.count }
-        return max(1, (Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0) + 1)
+        TimelapseComposer.journeyDays(in: frames)
     }
 
     @State private var frames: [TimelapseFrame] = []
@@ -70,6 +74,7 @@ struct TimelapseExportSheet: View {
     private func loadFrames() async {
         var result: [TimelapseFrame] = []
         for entry in project.sortedEntries {
+            guard !Task.isCancelled else { return }
             if let data = entry.imageData {
                 result.append(TimelapseFrame(imageData: data, capturedAt: entry.capturedAt, videoFileURL: entry.videoFileURL))
             }
@@ -101,6 +106,9 @@ struct TimelapseExportSheet: View {
                 PaywallView(store: store)
             }
             .photosDeniedAlert(isPresented: $showPhotosDenied)
+            .alert("Video kaydedilemedi. Tekrar dene.", isPresented: $showSaveFailure) {
+                Button("Tamam") {}
+            }
             .sheet(isPresented: $showManualAlign) {
                 if !frames.isEmpty {
                     ManualAlignView(
@@ -146,33 +154,48 @@ struct TimelapseExportSheet: View {
 
                 actionArea
 
-                VStack(spacing: 18) {
-                    speedControl
-                    if !isVideoMode {
-                        zoomControl
+                if !isRendering {
+                    VStack(spacing: 18) {
+                        speedControl
+                        if !isVideoMode {
+                            Stepper(value: $slowEndingFrames, in: 0...frames.count) {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Son kareleri yavaşlat")
+                                        Text(slowEndingFrames == 0 ? "Kapalı" : "\(slowEndingFrames) kare")
+                                            .foregroundStyle(theme.inkMuted)
+                                    }
+                                    .font(Theme.caption(13))
+                                } icon: {
+                                    Image(systemName: "tortoise")
+                                }
+                            }
+                            .onChange(of: slowEndingFrames) {
+                                manualCutTimes = nil
+                                isStale = true
+                            }
+                            zoomControl
+                        }
+                        aspectControl
+                        if isVideoMode {
+                            clipAudioControl
+                        }
+                        musicControl
+                        if !isVideoMode {
+                            transitionControl
+                            alignmentControl
+                        }
+                        overlayControls
                     }
-                    aspectControl
-                    if isVideoMode {
-                        clipAudioControl
-                    }
-                    musicControl
-                    if !isVideoMode {
-                        transitionControl
-                        alignmentControl
-                    }
-                    overlayControls
-                }
-                .disabled(isRendering)
-                .opacity(isRendering ? 0.45 : 1)
-                .animation(.smooth(duration: 0.25), value: isRendering)
 
-                if !store.isPro {
-                    Button {
-                        showPaywall = true
-                    } label: {
-                        Text("Filigranı kaldır, 4K'ya geç — Pro")
-                            .font(Theme.caption(13))
-                            .foregroundStyle(theme.secondary)
+                    if !store.isPro {
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            Text("Filigranı kaldır, yüksek çözünürlükte dışa aktar — Pro")
+                                .font(Theme.caption(13))
+                                .foregroundStyle(theme.secondary)
+                        }
                     }
                 }
             }
@@ -182,6 +205,11 @@ struct TimelapseExportSheet: View {
         .onChange(of: overlay) { isStale = true }
         .onChange(of: viewModel.phase) {
             if case .finished(let url) = viewModel.phase {
+                if lastRenderedURL != url {
+                    aiCaption = nil
+                    captionRequestURL = nil
+                    captionCopied = false
+                }
                 lastRenderedURL = url
                 isStale = false
             }
@@ -193,20 +221,15 @@ struct TimelapseExportSheet: View {
         }
     }
 
-    @ViewBuilder
     private var previewArea: some View {
-        Group {
-            if aspect.ratio <= 1 {
-                previewContent
-                    .frame(width: 380 * aspect.ratio, height: 380)
-                    .frame(maxWidth: .infinity)
-            } else {
-                previewContent
-                    .aspectRatio(aspect.ratio, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.25), value: aspect)
+        Color.clear
+            .aspectRatio(aspect.ratio, contentMode: .fit)
+            .frame(maxWidth: aspect.ratio <= 1 ? 380 * aspect.ratio : .infinity)
+            .overlay { previewContent }
+            .accessibilityElement(children: .contain)
+            .accessibilityValue(aspect.displayName)
+            .accessibilityIdentifier("studioPreviewFrame")
+            .frame(maxWidth: .infinity)
     }
 
     private var previewContent: some View {
@@ -228,36 +251,52 @@ struct TimelapseExportSheet: View {
             case .failed(let message):
                 failedView(message)
             case .idle:
-                posterPreview
+                idlePreview
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         .clipped()
     }
 
-    private var posterPreview: some View {
+    private var idlePreview: some View {
         ZStack {
-            if let poster {
-                if project.isCoupleMode {
-                    Image(uiImage: poster).resizable().scaledToFit()
-                } else {
-                    Image(uiImage: poster).resizable().scaledToFill()
+            (theme.accentWash ?? theme.accent.opacity(0.05))
+                .accessibilityHidden(true)
+
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 12) {
+                    LogoMark(size: 64)
+                        .accessibilityHidden(true)
+                    idlePreviewCaption
                 }
+                .fixedSize(horizontal: false, vertical: true)
+
+                VStack(spacing: 8) {
+                    LogoMark(size: 48)
+                        .accessibilityHidden(true)
+                    idlePreviewCaption
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                idlePreviewCaption
             }
-            LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: 8) {
-                Image(systemName: "film.stack")
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text("Ayarları seç, sonra oluştur")
-                    .font(Theme.caption(13))
-                    .foregroundStyle(.white.opacity(0.92))
-            }
+            .padding(16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                .strokeBorder(theme.ink.opacity(0.12), lineWidth: 1)
+                .accessibilityHidden(true)
         }
         .allowsHitTesting(false)
-        .task(id: project.sortedEntries.last?.imageCacheKey) {
-            poster = await ImageDownsampler.image(from: frames.last?.imageData, maxPixelSize: 800)
-        }
+    }
+
+    private var idlePreviewCaption: some View {
+        Text("Ayarları seç, sonra oluştur")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(theme.ink)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("studioIdleCaption")
     }
 
     @ViewBuilder
@@ -268,19 +307,18 @@ struct TimelapseExportSheet: View {
                     TimelapseRenderService.shared.cancel(projectID: project.id)
                 } label: {
                     Label("İptal Et", systemImage: "xmark.circle.fill")
-                        .font(Theme.headline(17))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
                 }
-                .buttonStyle(.plain)
-                .liquidGlassStyle(cornerRadius: 14, tint: Color(red: 0.86, green: 0.22, blue: 0.2), interactive: true)
+                .buttonStyle(.flapsePrimary(tint: Color(red: 0.86, green: 0.22, blue: 0.2)))
                 .accessibilityIdentifier("cancelRenderButton")
-                Text("Uygulamadan çıksan da oluşturma sürer; biten video Kaydedilenler'e düşer.")
+                Text("Bu ekranı kapatabilirsin. Video hazır olduğunda Projeler’den açıp kaydedebilirsin.")
                     .font(Theme.caption(11))
                     .foregroundStyle(theme.inkMuted)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+        } else if !framesLoaded, viewModel.phase == .idle {
+            ProgressView()
+                .frame(maxWidth: .infinity, minHeight: 50)
         } else if case .finished(let url) = viewModel.phase, !isStale {
             VStack(spacing: 10) {
                 ShareLink(item: url) {
@@ -290,13 +328,17 @@ struct TimelapseExportSheet: View {
                 .buttonStyle(.flapsePrimary)
                 if soundtrackURL != nil {
                     Button {
-                        isAdjustingSyncAfterRender = true
+                        if !isVideoMode {
+                            isAdjustingStart = true
+                        } else {
+                            isAdjustingSyncAfterRender = true
+                        }
                     } label: {
                         Label("Müzik Senkronunu Ayarla", systemImage: "waveform")
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .foregroundStyle(theme.accent)
-                            .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .liquidGlassStyle(cornerRadius: 14, tint: theme.accent.opacity(0.12), interactive: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -311,13 +353,19 @@ struct TimelapseExportSheet: View {
                         .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .disabled(savedToPhotos)
+                .disabled(savedToPhotos || savingToPhotos)
                 Button {
+                    guard !savingToLibrary else { return }
+                    savingToLibrary = true
                     Task {
-                        savedToLibrary = await TimelapseRenderService.shared.saveToLibrary(projectID: project.id, context: modelContext) != nil
-                        if savedToLibrary {
+                        defer { savingToLibrary = false }
+                        do {
+                            try await TimelapseRenderService.shared.saveToLibrary(projectID: project.id, title: project.title, url: url, context: modelContext)
+                            savedToLibrary = true
                             UINotificationFeedbackGenerator().notificationOccurred(.success)
                             promptReviewIfDue()
+                        } catch {
+                            showSaveFailure = true
                         }
                     }
                 } label: {
@@ -329,46 +377,9 @@ struct TimelapseExportSheet: View {
                         .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .disabled(savedToLibrary)
+                .disabled(savedToLibrary || savingToLibrary)
                 .accessibilityIdentifier("saveToLibraryButton")
-                if CaptionWriter.isAvailable {
-                    if let aiCaption {
-                        VStack(spacing: 6) {
-                            Text(aiCaption)
-                                .font(Theme.body(14))
-                                .foregroundStyle(theme.ink)
-                                .multilineTextAlignment(.center)
-                            Button {
-                                UIPasteboard.general.string = aiCaption
-                            } label: {
-                                Label("Kopyala", systemImage: "doc.on.doc")
-                                    .font(Theme.caption(13))
-                                    .foregroundStyle(theme.accent)
-                            }
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity)
-                        .liquidGlassStyle(cornerRadius: 14)
-                    } else {
-                        Button {
-                            isWritingCaption = true
-                            Task {
-                                aiCaption = await CaptionWriter.caption(
-                                    title: project.title,
-                                    frames: frames.count,
-                                    days: captionDayCount
-                                )
-                                isWritingCaption = false
-                            }
-                        } label: {
-                            Label(isWritingCaption ? String(localized: "Metin hazırlanıyor…", bundle: .appLanguage) : String(localized: "AI paylaşım metni", bundle: .appLanguage),
-                                  systemImage: "sparkles")
-                                .font(Theme.caption(13))
-                                .foregroundStyle(theme.accent)
-                        }
-                        .disabled(isWritingCaption)
-                    }
-                }
+                if framesLoaded { captionControl(for: url) }
                 Button {
                     export()
                 } label: {
@@ -376,6 +387,7 @@ struct TimelapseExportSheet: View {
                         .font(Theme.caption(13))
                         .foregroundStyle(theme.inkMuted)
                 }
+                .disabled(!framesLoaded || frames.count < 2)
             }
         } else {
             VStack(spacing: 6) {
@@ -396,6 +408,56 @@ struct TimelapseExportSheet: View {
         }
     }
 
+    private func captionControl(for url: URL) -> some View {
+        let locale = AppLanguage.currentLocale
+        let canGenerate = CaptionWriter.isAvailable(for: locale)
+        let actionTitle: LocalizedStringKey = canGenerate ? "AI paylaşım metni" : "Paylaşım metni"
+        return VStack(spacing: 8) {
+            if let aiCaption {
+                Text(aiCaption)
+                    .font(.body)
+                    .foregroundStyle(theme.ink)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("studioShareCaption")
+                if captionRequestURL == url {
+                    ProgressView("Metin hazırlanıyor…")
+                        .font(.footnote)
+                }
+                Button {
+                    UIPasteboard.general.string = aiCaption
+                    captionCopied = true
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } label: {
+                    Label("Kopyala", systemImage: captionCopied ? "checkmark.circle" : "doc.on.doc")
+                        .font(.footnote)
+                        .foregroundStyle(theme.accent)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("studioCopyCaption")
+            } else {
+                Button {
+                    aiCaption = CaptionWriter.draft(title: project.title, days: captionDayCount, bundle: .appLanguage, locale: locale)
+                    if canGenerate { captionRequestURL = url }
+                } label: {
+                    Label(actionTitle, systemImage: canGenerate ? "sparkles" : "text.bubble")
+                        .font(.footnote)
+                        .foregroundStyle(theme.accent)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("studioWriteCaption")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(aiCaption == nil ? 0 : 12)
+        .task(id: captionRequestURL) {
+            guard captionRequestURL == url else { return }
+            let result = await CaptionWriter.caption(title: project.title, frames: frames.count, days: captionDayCount, locale: locale)
+            guard !Task.isCancelled, captionRequestURL == url else { return }
+            if let result, !captionCopied { aiCaption = result }
+            captionRequestURL = nil
+        }
+    }
+
     private var createTitle: LocalizedStringKey {
         if case .failed = viewModel.phase { return "Tekrar Dene" }
         return lastRenderedURL == nil ? "Timelapse Oluştur" : "Yeniden Oluştur"
@@ -412,10 +474,9 @@ struct TimelapseExportSheet: View {
                     .font(Theme.caption(13)).monospacedDigit()
                     .foregroundStyle(theme.ink)
             }
-            Slider(value: $speedX, in: 0.25...3, step: 0.25)
-                .tint(theme.accent)
-                .disabled(viewModel.phase == .rendering)
+            studioSlider($speedX, in: 0.25...3, step: 0.25, label: "Hız", id: "studioSpeedSlider")
                 .onChange(of: speedX) {
+                    manualCutTimes = nil
                     isStale = true
                 }
         }
@@ -432,12 +493,32 @@ struct TimelapseExportSheet: View {
                     .font(Theme.caption(13)).monospacedDigit()
                     .foregroundStyle(theme.ink)
             }
-            Slider(value: $zoomX, in: 0.5...(project.isCoupleMode ? 1 : 2), step: 0.05)
-                .tint(theme.accent)
-                .disabled(viewModel.phase == .rendering)
+            studioSlider($zoomX, in: 0.5...(project.isCoupleMode ? 1 : 2), step: 0.05,
+                         label: "Yakınlaştırma", id: "studioZoomSlider")
                 .onChange(of: zoomX) {
                     isStale = true
                 }
+        }
+    }
+
+    @ViewBuilder
+    private func studioSlider(
+        _ value: Binding<Double>, in range: ClosedRange<Double>, step: Double, label: LocalizedStringKey, id: String
+    ) -> some View {
+        let slider = Slider(value: value, in: range, step: step)
+            .tint(theme.accent)
+            .accessibilityLabel(Text(label))
+            .accessibilityIdentifier(id)
+            .disabled(isRendering)
+
+        if #available(iOS 26.0, *) {
+            slider
+                .visualEffect { content, _ in
+                    content.scaleEffect(x: 1, y: 0.90, anchor: .center)
+                }
+                .contentShape(.interaction, Rectangle().inset(by: -7))
+        } else {
+            slider
         }
     }
 
@@ -449,16 +530,11 @@ struct TimelapseExportSheet: View {
                     .foregroundStyle(theme.inkMuted)
                 Spacer()
             }
-            Picker("Oran", selection: $aspect) {
-                ForEach(TimelapseAspect.allCases) { option in
-                    Text(option.displayName).tag(option)
-                }
+            FlapseSegmentedControl(label: "Oran", options: TimelapseAspect.allCases, selection: $aspect) {
+                Text($0.displayName)
             }
-            .pickerStyle(.segmented)
             .disabled(viewModel.phase == .rendering)
-            .onChange(of: aspect) {
-                isStale = true
-            }
+            .onChange(of: aspect) { isStale = true }
         }
     }
 
@@ -477,7 +553,7 @@ struct TimelapseExportSheet: View {
                         .foregroundStyle(theme.ink)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(theme.surface, in: Capsule())
+                        .liquidGlassStyle(cornerRadius: 20, interactive: true)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.phase == .rendering)
@@ -490,17 +566,32 @@ struct TimelapseExportSheet: View {
                 }
                 .tint(theme.accent)
                 .disabled(viewModel.phase == .rendering)
-                .onChange(of: beatSync) { isStale = true }
+                .onChange(of: beatSync) {
+                    manualCutTimes = nil
+                    isStale = true
+                }
+                .disabled(isVideoMode)
+                if manualCutTimes != nil {
+                    Button("Manuel senkronu sıfırla") {
+                        manualCutTimes = nil
+                        isStale = true
+                    }
+                    .font(Theme.caption(13))
+                }
 
                 Button {
                     isAdjustingStart = true
                 } label: {
-                    Label(startTimeLabel, systemImage: "timeline.selection")
+                    Label(isVideoMode ? startTimeLabel : String(localized: "Ritim zaman çizelgesi", bundle: .appLanguage),
+                          systemImage: "timeline.selection")
                         .font(Theme.caption(13))
-                        .foregroundStyle(theme.inkMuted)
+                        .foregroundStyle(theme.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .liquidGlassStyle(cornerRadius: 16, interactive: true)
                 }
                 .buttonStyle(.plain)
-                .disabled(viewModel.phase == .rendering)
+                .disabled(viewModel.phase == .rendering || (!isVideoMode && frames.isEmpty))
             }
         }
         .sheet(isPresented: $isPickingMusic) {
@@ -512,13 +603,25 @@ struct TimelapseExportSheet: View {
         }
         .sheet(isPresented: $isAdjustingStart) {
             if let soundtrackURL {
-                MusicTrimSheet(
-                    url: soundtrackURL,
-                    title: soundtrackTitle ?? "",
-                    initialOffset: soundtrackStartTime
-                ) { offset in
-                    soundtrackStartTime = offset
-                    isStale = true
+                if isVideoMode {
+                    MusicTrimSheet(
+                        url: soundtrackURL,
+                        title: soundtrackTitle ?? "",
+                        initialOffset: soundtrackStartTime
+                    ) { offset in
+                        soundtrackStartTime = offset
+                        isStale = true
+                    }
+                } else {
+                    RhythmTimelineSheet(
+                        frames: frames, soundtrack: soundtrackURL, bundledBeats: bundledBeats,
+                        initialOffset: soundtrackStartTime, existingCuts: manualCutTimes,
+                        followsBeats: beatSync, speed: speedX, slowEndingFrames: slowEndingFrames
+                    ) { offset, cuts in
+                        soundtrackStartTime = offset
+                        manualCutTimes = cuts
+                        isStale = true
+                    }
                 }
             }
         }
@@ -541,6 +644,7 @@ struct TimelapseExportSheet: View {
         soundtrackURL = url
         soundtrackTitle = title
         bundledBeats = beats
+        manualCutTimes = nil
         beatSync = url != nil
         soundtrackStartTime = 0
         isStale = true
@@ -554,12 +658,9 @@ struct TimelapseExportSheet: View {
                     .foregroundStyle(theme.inkMuted)
                 Spacer()
             }
-            Picker("Geçiş", selection: $transition) {
-                ForEach(TimelapseTransition.allCases) { option in
-                    Text(option.displayName).tag(option)
-                }
+            FlapseSegmentedControl(label: "Geçiş", options: TimelapseTransition.allCases, selection: $transition) {
+                Text($0.displayName)
             }
-            .pickerStyle(.segmented)
             .disabled(viewModel.phase == .rendering)
             .onChange(of: transition) {
                 if transition == .morph || transition == .adaptive, !store.isPro {
@@ -579,17 +680,14 @@ struct TimelapseExportSheet: View {
                     .foregroundStyle(theme.inkMuted)
                 Spacer()
                 if !store.isPro {
-                    Text("PRO").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                    Text("PRO").font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(theme.accent, in: Capsule())
+                        .filledControlSurface(tint: theme.accent, in: Capsule())
                 }
             }
-            Picker("Hizalama", selection: $alignMode) {
-                ForEach(AlignMode.allCases) { option in
-                    Text(option.displayName).tag(option)
-                }
+            FlapseSegmentedControl(label: "Hizalama", options: AlignMode.allCases, selection: $alignMode) {
+                Text($0.displayName)
             }
-            .pickerStyle(.segmented)
             .disabled(viewModel.phase == .rendering)
             .onChange(of: alignMode) { _, mode in
                 if mode == .manual {
@@ -714,23 +812,20 @@ struct TimelapseExportSheet: View {
     }
 
     private var alignmentSubject: AlignmentSubject {
-        if project.isCoupleMode { return .group }
-        switch project.category {
-        case .fitness, .outfit: return .body
-        case .pregnancy:        return .belly
-        case .pet:              return .animal
-        case .plant:            return .foreground
-        case .interiorDecor:    return .scene
-        default:                return .auto
-        }
+        AlignmentSubject(category: project.category)
     }
 
     private func saveVideoToPhotos(_ url: URL) {
+        guard !savingToPhotos else { return }
+        savingToPhotos = true
         Task {
+            defer { savingToPhotos = false }
             let outcome = await PhotoLibrarySaver.saveVideo(at: url)
             savedToPhotos = outcome == .saved
             if outcome == .denied {
                 showPhotosDenied = true
+            } else if outcome == .failed {
+                showSaveFailure = true
             }
             UINotificationFeedbackGenerator().notificationOccurred(outcome == .saved ? .success : .error)
         }
@@ -767,6 +862,7 @@ struct TimelapseExportSheet: View {
     }
 
     private func export() {
+        guard framesLoaded, frames.count >= 2, !isRendering else { return }
         savedToPhotos = false
         savedToLibrary = false
         var effectiveOverlay = overlay
@@ -781,6 +877,8 @@ struct TimelapseExportSheet: View {
             soundtrackURL: soundtrackURL,
             bundledBeats: bundledBeats,
             beatSync: beatSync,
+            manualCutTimes: manualCutTimes,
+            slowEndingFrames: isVideoMode ? 0 : slowEndingFrames,
             soundtrackStartTime: soundtrackStartTime,
             keepsClipAudio: keepsClipAudio,
             overlay: effectiveOverlay,
@@ -790,7 +888,7 @@ struct TimelapseExportSheet: View {
             transition: isVideoMode ? .cut : transition,
             alignmentSubject: alignmentSubject
         )
-        TimelapseRenderService.shared.didStartRender(for: project)
+        TimelapseRenderService.shared.didStartRender(for: project, viewModel: viewModel)
     }
 }
 

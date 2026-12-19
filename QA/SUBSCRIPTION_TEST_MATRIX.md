@@ -2,6 +2,8 @@
 
 Local fixture only: monthly $0.49, yearly $4.99, lifetime $9.99; the two subscriptions are configured with one introductory week. These are not observed production prices or eligibility. Lifetime is non-consumable; Family Sharing is off in the fixture. Actual production terms and availability belong to App Store Connect.
 
+**2026-12-19 retest, iOS 18.4:** both local StoreKit tests passed (trial → expiry and lifetime → refund) without a Pro override. [Current test bundle](test_outputs/release-check-20261219/storekit-ios18.xcresult). Production/TestFlight and current iOS purchase-host follow-up remain separate.
+
 | ID | Applicable scenarios | Status / evidence |
 |---|---|---|
 | STORE-01 | Fixture product IDs and intro period; Debug paywall appearance | Static match for 3 IDs, paywall screenshot inspected. Debug fallback price is not StoreKit evidence. |

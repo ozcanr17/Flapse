@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import UIKit
 import SwiftUI
+import OSLog
 
 private final class CancellationToken: @unchecked Sendable {
     private let lock = NSLock()
@@ -175,6 +176,8 @@ struct ManualAlignment: Equatable, Sendable {
 }
 
 struct TimelapseExportSettings: Equatable {
+    static let outputFPS: Int32 = 30
+    var slowEndingFrames: Int = 0
     /// Video modunda kliplerin KENDİ sesi korunsun mu? Kapatılırsa yalnızca
     /// seçilen müzik duyulur. Fotoğraf projelerinde anlamsızdır, yok sayılır.
     var keepsClipAudio: Bool = true
@@ -263,6 +266,19 @@ enum TimelapseFrameLayout {
             height: size.height
         )
     }
+
+    /// Uniform scale needed to contain all output corners after rotating about
+    /// a tracked point, without moving that point off its fixed output position.
+    static func coveringScale(image: CGSize, canvas: CGSize, source: CGPoint, target: CGPoint, roll: CGFloat) -> CGFloat {
+        let undoRoll = CGAffineTransform(rotationAngle: -roll)
+        return [CGPoint.zero, CGPoint(x: canvas.width, y: 0), CGPoint(x: 0, y: canvas.height),
+                CGPoint(x: canvas.width, y: canvas.height)].reduce(0) { required, corner in
+            let ray = CGPoint(x: corner.x - target.x, y: corner.y - target.y).applying(undoRoll)
+            let x = ray.x >= 0 ? image.width - source.x : source.x
+            let y = ray.y >= 0 ? image.height - source.y : source.y
+            return max(required, abs(ray.x) / max(x, 1), abs(ray.y) / max(y, 1))
+        }
+    }
 }
 
 protocol TimelapseComposing {
@@ -274,6 +290,55 @@ protocol TimelapseComposing {
 }
 
 struct TimelapseComposer: TimelapseComposing {
+    static let outroDuration: Double = 2
+    private static let alignmentLog = Logger(subsystem: "rozcan.Flapse", category: "SmartAlignment")
+    typealias SubjectDetector = @Sendable (Data, AlignmentSubject, () -> Bool) -> FrameAnchor?
+    struct PairTrack: Sendable {
+        let anchors: [FrameAnchor?]
+        let mirrored: [Bool]
+    }
+    typealias PairDetector = @Sendable ([Data], () -> Bool) -> PairTrack
+    typealias FaceTrackDetector = @Sendable ([Data], AlignmentSubject, () -> Bool, (Int) -> Void) -> [FrameAnchor?]
+    private let detectSubject: SubjectDetector
+    private let detectPair: PairDetector
+    private let detectFaceTrack: FaceTrackDetector?
+
+    init() {
+        self.init(detectSubject: { data, subject, cancelled in
+            FrameAligner.anchor(in: data, subject: subject, cancelled: cancelled)
+        }, detectFaceTrack: { photos, subject, cancelled, onScan in
+            FrameAligner.faceTrack(for: photos, subject: subject, cancelled: cancelled, onScan: onScan)
+        })
+    }
+
+    init(detectSubject: @escaping SubjectDetector, detectFaceTrack: FaceTrackDetector? = nil) {
+        self.init(detectPair: { photos, cancelled in
+            let mirrored = FrameAligner.coupleMirrorFlags(for: photos)
+            let anchors = zip(photos, mirrored).map { data, flipped in
+                cancelled() ? nil : autoreleasepool { FrameAligner.pairAnchor(in: data, mirrored: flipped) }
+            }
+            return PairTrack(anchors: anchors, mirrored: mirrored)
+        }, detectSubject: detectSubject, detectFaceTrack: detectFaceTrack)
+    }
+
+    init(detectPair: @escaping PairDetector, detectSubject: @escaping SubjectDetector,
+         detectFaceTrack: FaceTrackDetector? = nil) {
+        self.detectSubject = detectSubject
+        self.detectPair = detectPair
+        self.detectFaceTrack = detectFaceTrack
+    }
+
+    static func journeyDays(in frames: [TimelapseFrame]) -> Int {
+        guard let first = frames.first?.capturedAt, let last = frames.last?.capturedAt else { return frames.count }
+        return max(1, (Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0) + 1)
+    }
+
+    static func minimumSubjectEvidence(for subject: AlignmentSubject, frameCount: Int) -> Int {
+        // A handful of confident single-animal detections must not lock onto a
+        // secondary pet when most of a long sequence has no unique candidate.
+        if subject == .animal { return max(2, frameCount / 2 + 1) }
+        return max(2, (frameCount + 2) / 3)
+    }
 
     func makeVideo(
         from frames: [TimelapseFrame],
@@ -282,16 +347,18 @@ struct TimelapseComposer: TimelapseComposing {
     ) async throws -> URL {
         guard frames.count >= 2 else { throw TimelapseComposerError.notEnoughFrames }
         let token = CancellationToken()
-        let outroAssets = await Self.outroAssets()
+        let outroAssets = await Self.outroAssets(days: Self.journeyDays(in: frames))
         let silent = try await withTaskCancellationHandler {
             try await Task.detached(priority: .userInitiated) {
                 try Self.render(frames: frames, settings: settings, outroAssets: outroAssets,
+                                detectSubject: detectSubject, detectPair: detectPair, detectFaceTrack: detectFaceTrack,
                                 isCancelled: { token.isCancelled }, onProgress: onProgress)
             }.value
         } onCancel: {
             token.cancel()
         }
         guard let audio = settings.soundtrackURL else { return silent }
+        defer { try? FileManager.default.removeItem(at: silent) }
         return try await SoundtrackMuxer.mux(videoURL: silent, audioURL: audio, startOffset: settings.soundtrackStartTime)
     }
 
@@ -300,6 +367,18 @@ struct TimelapseComposer: TimelapseComposing {
         let canvas: UIColor
         let ink: UIColor
         let qr: CGImage?
+        let copy: OutroCopy
+        let locale: Locale
+    }
+
+    struct OutroCopy: Equatable, Sendable {
+        let subtitle: String
+        let credit: String
+
+        init(days: Int, bundle: Bundle, locale: Locale) {
+            subtitle = String(localized: "\(days) günlük değişim", bundle: bundle, locale: locale)
+            credit = String(localized: "Flapse ile hazırlandı", bundle: bundle, locale: locale)
+        }
     }
 
     private static func qrCode(for url: URL) -> CGImage? {
@@ -316,7 +395,9 @@ struct TimelapseComposer: TimelapseComposing {
     /// `internal` (VideoClipComposer video-modu outro klibi için bu görsel varlıkları
     /// ve kare üretimini yeniden kullanır — aynı outro tasarımı, ayrı üretim yolu).
     @MainActor
-    static func outroAssets() -> OutroAssets {
+    static func outroAssets(days: Int) -> OutroAssets {
+        let locale = Locale(identifier: AppLanguage.currentLocale.identifier)
+        let copy = OutroCopy(days: days, bundle: .appLanguage, locale: locale)
         let renderer = ImageRenderer(content: LogoMark(size: 512))
         renderer.scale = 1
         renderer.isOpaque = false
@@ -332,7 +413,9 @@ struct TimelapseComposer: TimelapseComposing {
             logo: renderer.cgImage,
             canvas: UIColor(configuration.palette.canvas).resolvedColor(with: traits),
             ink: UIColor(configuration.palette.ink).resolvedColor(with: traits),
-            qr: qrCode(for: LegalLinks.appSite)
+            qr: qrCode(for: LegalLinks.appSite),
+            copy: copy,
+            locale: locale
         )
     }
 
@@ -340,7 +423,10 @@ struct TimelapseComposer: TimelapseComposing {
         frames: [TimelapseFrame],
         settings: TimelapseExportSettings,
         outroAssets: OutroAssets,
-        isCancelled: @Sendable () -> Bool,
+        detectSubject: SubjectDetector,
+        detectPair: PairDetector,
+        detectFaceTrack: FaceTrackDetector?,
+        isCancelled: @escaping @Sendable () -> Bool,
         onProgress: @Sendable (Double) -> Void
     ) throws -> URL {
         let outputURL = FileManager.default.temporaryDirectory
@@ -351,6 +437,16 @@ struct TimelapseComposer: TimelapseComposing {
         let height = Int(settings.renderSize.height)
 
         let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
+        var completed = false
+        defer {
+            if !completed {
+                if writer.status == .writing { writer.cancelWriting() }
+                try? FileManager.default.removeItem(at: outputURL)
+            }
+        }
+        func abortIfCancelled() throws {
+            if isCancelled() { throw CancellationError() }
+        }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: width,
@@ -370,48 +466,84 @@ struct TimelapseComposer: TimelapseComposing {
         guard writer.startWriting() else { throw TimelapseComposerError.writerFailed }
         writer.startSession(atSourceTime: .zero)
 
-        let useSmart = settings.smartAlignment && settings.manualAnchor == nil
-        let mirrorFlags = useSmart && settings.alignmentSubject == .group
-            ? FrameAligner.coupleMirrorFlags(for: frames.map(\.imageData))
-            : Array(repeating: false, count: frames.count)
-        let useGeometricAlignment = useSmart && settings.alignmentSubject != .group
-        let rawAnchors: [FrameAnchor?] = useGeometricAlignment
-            ? frames.map { frame in
-                guard let anchor = FrameAligner.anchor(in: frame.imageData, subject: settings.alignmentSubject) else {
-                    return nil
-                }
-                return anchor
+        let useSmart = settings.smartAlignment && settings.manualAnchor == nil && settings.manualAnchors == nil
+        let subject = settings.alignmentSubject
+        let candidatePair = useSmart && subject == .group ? detectPair(frames.map(\.imageData), isCancelled) : nil
+        let pair = candidatePair.flatMap { value in
+            value.anchors.count == frames.count && value.mirrored.count == frames.count ? value : nil
+        }
+        let mirrorFlags = pair?.mirrored ?? Array(repeating: false, count: frames.count)
+        let checksSemanticAnchors = useSmart && !subject.usesSceneRegistration
+        let progressStep = max(1, frames.count / 40)
+        let faceTrack = useSmart && subject.usesFaceTrack
+            ? detectFaceTrack?(frames.map(\.imageData), subject, isCancelled) { index in
+                if index % progressStep == 0 { onProgress(0.16 * Double(index) / Double(frames.count)) }
+            } : nil
+        try abortIfCancelled()
+        let rawAnchors: [FrameAnchor?] = try pair?.anchors ?? faceTrack ?? (checksSemanticAnchors && subject != .group
+            ? try frames.enumerated().map { index, frame in
+                try abortIfCancelled()
+                if index % progressStep == 0 { onProgress(0.10 * Double(index) / Double(frames.count)) }
+                return autoreleasepool { detectSubject(frame.imageData, subject, isCancelled) }
             }
-            : Array(repeating: nil, count: frames.count)
-        let recoveredAnchors = settings.alignmentSubject == .animal
-            ? FrameAligner.recoveredAnimalAnchors(rawAnchors, frames: frames.map(\.imageData))
+            : Array(repeating: nil, count: frames.count))
+        // Smooth detections in the *output*, not by replacing an actual source
+        // coordinate with the median position of a different photograph.
+        let usableCount = rawAnchors.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
+        let canTrackSubject = usableCount >= minimumSubjectEvidence(for: subject, frameCount: frames.count)
+        // An unresolved face identity must not be replaced by a nearby adult's
+        // features through registration. Keep the original framing in those shots.
+        let anchors = canTrackSubject && subject != .group && faceTrack == nil
+            ? FrameAligner.recoveredSubjectAnchors(rawAnchors, frames: frames.map(\.imageData), cancelled: isCancelled)
             : rawAnchors
-        let anchors = FrameAligner.stabilized(recoveredAnchors)
-        let reference = FrameAligner.bestReference(in: anchors)
+        let reference: FrameAnchor?
+        if canTrackSubject && (subject == .group || subject == .animal) {
+            let anchors = rawAnchors.compactMap { $0 }
+            let x = anchors.map(\.center.x).sorted()[anchors.count / 2]
+            let y = anchors.map(\.center.y).sorted()[anchors.count / 2]
+            // A shared target nearer to the natural position (especially for
+            // a dog's high nose in a distant frame) reduces synthetic padding.
+            let center = subject == .animal
+                ? CGPoint(x: min(max(x, 0.42), 0.58), y: min(max(y, 0.35), 0.55))
+                : CGPoint(x: x, y: y)
+            reference = FrameAnchor(center: center, height: 1, roll: 0)
+        } else {
+            reference = canTrackSubject ? rawAnchors.lazy.compactMap { $0 }.first : nil
+        }
 
         let sceneTransforms: [CGAffineTransform?]
-        if useGeometricAlignment, settings.alignmentSubject == .scene {
-            sceneTransforms = FrameAligner.sceneTransforms(for: frames.map(\.imageData))
-        } else if useGeometricAlignment, let referenceData = frames.first?.imageData {
-            sceneTransforms = frames.enumerated().map { index, frame in
-                guard anchors[index] == nil else { return nil }
-                return index == 0
-                    ? .identity
-                    : FrameAligner.sceneTransform(targetData: frame.imageData, referenceData: referenceData)
+        var planeProjections = [Int: PlanarSubjectRegistration.Projection]()
+        if useSmart, subject != .group, faceTrack == nil, subject.usesSceneRegistration || !canTrackSubject {
+            // Match the output aspect so normalization projects into the same
+            // crop used by the renderer, including mixed portrait/landscape input.
+            sceneTransforms = FrameAligner.sceneTransforms(
+                for: frames.map(\.imageData),
+                working: FrameAligner.registrationCanvas(for: settings.renderSize),
+                trackPlane: subject == .auto,
+                structuralFallback: subject,
+                onProjection: { planeProjections[$0] = $1 },
+                cancelled: isCancelled
+            ) { index in
+                if index % progressStep == 0 { onProgress(0.18 * Double(index) / Double(frames.count)) }
             }
         } else {
             sceneTransforms = Array(repeating: nil, count: frames.count)
+        }
+        if useSmart {
+            let followed = anchors.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
+            let registered = sceneTransforms.reduce(0) { $0 + ($1 == nil || $1 == .identity ? 0 : 1) }
+            alignmentLog.debug("mode=\(subject.rawValue, privacy: .public) frames=\(frames.count) detected=\(usableCount) followed=\(canTrackSubject ? followed : 0) registered=\(registered)")
         }
 
         // Sabit 30 fps çıktı; her fotoğraf `holdFrames` kadar tutulur (hız bunu belirler).
         // Yumuşak geçiş, fotoğrafın SON birkaç karesini bir sonrakine kısa bir çapraz
         // geçişle bindirir — böylece video da geçiş de akıcı olur, süre uzamaz ve geçiş
         // her zaman kısa kalır (hızlı hızlarda otomatik daha da kısalır).
-        let outputFPS: Int32 = 30
+        let outputFPS = TimelapseExportSettings.outputFPS
         let holdFrames = max(1, Int((Double(outputFPS) / Double(settings.framesPerSecond)).rounded()))
         let baseTransition = max(2, Int((0.2 * Double(outputFPS)).rounded()))
 
-        let holds = Array(repeating: holdFrames, count: frames.count)
+        let slowStart = frames.count - min(frames.count, max(0, settings.slowEndingFrames))
         var beatFrameIndices: [Int64]?
         if let beats = settings.beatTimes, beats.count >= 2 {
             let quantized = beats.prefix(frames.count).map {
@@ -425,7 +557,11 @@ struct TimelapseComposer: TimelapseComposing {
         var presentationIndex: Int64 = 0
 
         func append(_ cgImage: CGImage) throws {
-            while !input.isReadyForMoreMediaData { usleep(3000) }
+            while !input.isReadyForMoreMediaData {
+                try abortIfCancelled()
+                guard writer.status == .writing else { throw writer.error ?? TimelapseComposerError.writerFailed }
+                usleep(3000)
+            }
             let buffer = try pixelBuffer(for: cgImage, adaptor: adaptor, width: width, height: height)
             let time = CMTime(value: presentationIndex, timescale: outputFPS)
             guard adaptor.append(buffer, withPresentationTime: time) else {
@@ -434,6 +570,8 @@ struct TimelapseComposer: TimelapseComposing {
             presentationIndex += 1
         }
 
+        let dateFormatter = makeDateFormatter(locale: outroAssets.locale)
+        let backdropContext = useSmart ? CIContext(options: [.cacheIntermediates: false]) : nil
         func keyframe(_ index: Int) throws -> CGImage {
             guard var image = UIImage(data: frames[index].imageData) else {
                 throw TimelapseComposerError.frameDecodingFailed
@@ -447,22 +585,18 @@ struct TimelapseComposer: TimelapseComposing {
             }
             guard let composed = composeFrame(
                 image,
-                date: frames[index].capturedAt,
+                dateLabel: settings.overlay.showDate ? dateFormatter.string(from: frames[index].capturedAt) : nil,
                 anchor: anchors[index],
                 reference: reference,
                 sceneTransform: sceneTransforms[index],
+                planeProjection: planeProjections[index],
+                backdropContext: backdropContext,
                 settings: frameSettings
             ) else { throw TimelapseComposerError.frameDecodingFailed }
             return composed
         }
 
-        func abortIfCancelled() throws {
-            guard isCancelled() else { return }
-            writer.cancelWriting()
-            try? FileManager.default.removeItem(at: outputURL)
-            throw CancellationError()
-        }
-
+        try abortIfCancelled()
         var current = try keyframe(0)
 
         for index in frames.indices {
@@ -491,8 +625,9 @@ struct TimelapseComposer: TimelapseComposing {
                     solidFrames = max(0, Int(targetFrame - presentationIndex))
                 }
             } else {
-                transitionFrames = wantsTransition ? min(holds[index] - 1, transitionBudget) : 0
-                solidFrames = holds[index] - transitionFrames
+                let hold = index >= slowStart ? holdFrames * 2 : holdFrames
+                transitionFrames = wantsTransition ? min(hold - 1, transitionBudget) : 0
+                solidFrames = hold - transitionFrames
             }
 
             for _ in 0..<solidFrames {
@@ -524,16 +659,15 @@ struct TimelapseComposer: TimelapseComposing {
                 }
             }
 
-            onProgress(Double(index + 1) / Double(frames.count))
+            let preparation = useSmart ? 0.18 : 0.0
+            if index % progressStep == 0 || index == frames.count - 1 {
+                onProgress(preparation + (0.96 - preparation) * Double(index + 1) / Double(frames.count))
+            }
             if let next { current = next }
         }
 
-        let outroFrames = Int(Double(outputFPS) * 3.0)
+        let outroFrames = Int(Double(outputFPS) * outroDuration)
         let lastComposed = UIImage(cgImage: current)
-        let journeyDays: Int = {
-            guard let first = frames.first?.capturedAt, let last = frames.last?.capturedAt else { return frames.count }
-            return max(1, (Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0) + 1)
-        }()
         var finalOutro: CGImage?
         for step in 0..<outroFrames {
             try abortIfCancelled()
@@ -543,7 +677,7 @@ struct TimelapseComposer: TimelapseComposing {
                 continue
             }
             try autoreleasepool {
-                if let frame = outroFrame(base: lastComposed, t: t, assets: outroAssets, size: settings.renderSize, days: journeyDays) {
+                if let frame = outroFrame(base: lastComposed, t: t, assets: outroAssets, size: settings.renderSize) {
                     if t >= 0.65 { finalOutro = frame }
                     try append(frame)
                 }
@@ -556,21 +690,21 @@ struct TimelapseComposer: TimelapseComposing {
         finished.wait()
 
         guard writer.status == .completed else { throw TimelapseComposerError.writerFailed }
+        completed = true
+        if settings.soundtrackURL == nil { onProgress(1) }
         return outputURL
     }
 
-    static let dateFormatter: DateFormatter = {
+    static func makeDateFormatter(locale: Locale) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
-        formatter.locale = AppLanguage.currentLocale
+        formatter.locale = locale
         return formatter
-    }()
+    }
 
     // Akıllı Hizalama hedefi: özne karenin yatayda ortasına, dikeyde biraz yukarısına ve
     // sabit bir yüksekliğe oturtulur; böylece tüm karelerde aynı yerde ve boyutta durur.
-    private static let alignTargetCenter = CGPoint(x: 0.5, y: 0.42)
-    private static let alignTargetHeight: CGFloat = 0.34
 
     private static func horizontallyMirrored(_ image: UIImage) -> UIImage? {
         let format = UIGraphicsImageRendererFormat()
@@ -585,10 +719,12 @@ struct TimelapseComposer: TimelapseComposing {
 
     private static func composeFrame(
         _ image: UIImage,
-        date: Date,
+        dateLabel: String?,
         anchor: FrameAnchor?,
         reference: FrameAnchor?,
         sceneTransform: CGAffineTransform?,
+        planeProjection: PlanarSubjectRegistration.Projection?,
+        backdropContext: CIContext?,
         settings: TimelapseExportSettings
     ) -> CGImage? {
         let size = settings.renderSize
@@ -599,11 +735,17 @@ struct TimelapseComposer: TimelapseComposing {
             UIColor.black.setFill()
             UIRectFill(CGRect(origin: .zero, size: size))
 
-            drawGenerativeFill(image, canvas: size, context: context.cgContext)
-
             let zoom = settings.alignmentSubject == .group && settings.manualAnchor == nil
                 ? TimelapseFrameLayout.losslessZoom(settings.zoom)
                 : settings.zoom
+            let subjectFillsEdges = zoom >= 1 && settings.smartAlignment && settings.manualAnchor == nil
+                && anchor != nil && reference != nil
+            let sceneFillsEdges = zoom >= 1 && settings.smartAlignment && settings.manualAnchor == nil
+                && settings.alignmentSubject != .group && sceneTransform != nil
+            if !subjectFillsEdges && !sceneFillsEdges {
+                drawGenerativeFill(image, canvas: size, context: context.cgContext)
+            }
+
             if zoom != 1 {
                 context.cgContext.saveGState()
                 context.cgContext.translateBy(x: size.width / 2, y: size.height / 2)
@@ -621,12 +763,25 @@ struct TimelapseComposer: TimelapseComposing {
                 }
                 image.draw(in: manualRect(for: image, manual: manual, canvas: size))
                 ctx.restoreGState()
+            } else if settings.smartAlignment, let anchor, let reference {
+                drawAligned(image, anchor: anchor, reference: reference, subject: settings.alignmentSubject,
+                            canvas: size, context: context.cgContext, backdropContext: backdropContext)
             } else if settings.alignmentSubject == .group {
                 image.draw(in: TimelapseFrameLayout.aspectFitRect(for: image.size, canvas: size))
-            } else if settings.smartAlignment, let anchor, let reference {
-                drawAligned(image, anchor: anchor, reference: reference, canvas: size, context: context.cgContext)
             } else if settings.smartAlignment, let sceneTransform {
-                drawSceneAligned(image, transform: sceneTransform, canvas: size, context: context.cgContext)
+                if let planeProjection, let backdropContext,
+                   let corrected = projectedPlane(image, projection: planeProjection, canvas: size, renderer: backdropContext) {
+                    let fit = aspectFillRect(for: image, canvas: size)
+                    let initial = CGAffineTransform(scaleX: fit.width / image.size.width, y: fit.height / image.size.height)
+                        .concatenating(CGAffineTransform(translationX: fit.minX, y: fit.minY))
+                        .concatenating(FrameAligner.canvasTransform(from: sceneTransform, canvas: size))
+                    drawAlignedEdges(image, imageToCanvas: initial, canvas: size, context: context.cgContext,
+                                     renderer: backdropContext, force: true)
+                    corrected.draw(in: CGRect(origin: .zero, size: size))
+                } else {
+                    drawSceneAligned(image, transform: sceneTransform, canvas: size, context: context.cgContext,
+                                     backdropContext: backdropContext)
+                }
             } else {
                 image.draw(in: aspectFillRect(for: image, canvas: size))
             }
@@ -635,7 +790,7 @@ struct TimelapseComposer: TimelapseComposing {
                 context.cgContext.restoreGState()
             }
 
-            drawOverlays(size: size, date: date, settings: settings)
+            drawOverlays(size: size, dateLabel: dateLabel, settings: settings)
         }
         return rendered.cgImage
     }
@@ -719,13 +874,78 @@ struct TimelapseComposer: TimelapseComposing {
         _ image: UIImage,
         transform: CGAffineTransform,
         canvas: CGSize,
-        context: CGContext
+        context: CGContext,
+        backdropContext: CIContext?
     ) {
         let pixelTransform = FrameAligner.canvasTransform(from: transform, canvas: canvas)
+        let rect = aspectFillRect(for: image, canvas: canvas)
+        let imageToCanvas = CGAffineTransform(scaleX: rect.width / max(image.size.width, 1),
+                                              y: rect.height / max(image.size.height, 1))
+            .concatenating(CGAffineTransform(translationX: rect.minX, y: rect.minY))
+            .concatenating(pixelTransform)
+        drawAlignedEdges(image, imageToCanvas: imageToCanvas, canvas: canvas, context: context, renderer: backdropContext)
         context.saveGState()
         context.concatenate(pixelTransform)
-        image.draw(in: aspectFillRect(for: image, canvas: canvas))
+        image.draw(in: rect)
         context.restoreGState()
+    }
+
+    /// Extend the transformed photo's edge pixels, not a reflected copy of the
+    /// entire scene. This prevents a second blurry face outside the true framing.
+    /// Work on a small proxy; the actual photograph is still rendered at full quality.
+    private static func drawAlignedEdges(
+        _ image: UIImage, imageToCanvas: CGAffineTransform, canvas: CGSize,
+        context: CGContext, renderer: CIContext?, force: Bool = false
+    ) {
+        let inverse = imageToCanvas.inverted()
+        let source = CGRect(origin: .zero, size: image.size).insetBy(dx: -0.5, dy: -0.5)
+        let corners = [CGPoint.zero, CGPoint(x: canvas.width, y: 0),
+                       CGPoint(x: 0, y: canvas.height), CGPoint(x: canvas.width, y: canvas.height)]
+        guard force || !corners.allSatisfy({ source.contains($0.applying(inverse)) }), let renderer else { return }
+        let proxyScale = 144 / max(image.size.width, image.size.height, 1)
+        let proxySize = CGSize(width: max((image.size.width * proxyScale).rounded(), 1),
+                               height: max((image.size.height * proxyScale).rounded(), 1))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let proxy = UIGraphicsImageRenderer(size: proxySize, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: proxySize))
+        }
+        guard let cgImage = proxy.cgImage else { return }
+        let outputScale = 144 / max(canvas.width, canvas.height, 1)
+        let output = CGRect(x: 0, y: 0, width: ceil(canvas.width * outputScale),
+                            height: ceil(canvas.height * outputScale))
+        // Core Image uses bottom-left; camera/renderer geometry uses top-left.
+        let toInput = CGAffineTransform(a: image.size.width / proxySize.width, b: 0, c: 0,
+                                       d: -image.size.height / proxySize.height, tx: 0, ty: image.size.height)
+        let toOutput = CGAffineTransform(a: output.width / canvas.width, b: 0, c: 0,
+                                        d: -output.height / canvas.height, tx: 0, ty: output.height)
+        let extensionImage = CIImage(cgImage: cgImage).clampedToExtent()
+            .transformed(by: toInput.concatenating(imageToCanvas).concatenating(toOutput))
+            .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 7])
+        if let cg = renderer.createCGImage(extensionImage, from: output) {
+            UIImage(cgImage: cg).draw(in: CGRect(origin: .zero, size: canvas))
+        }
+    }
+
+    private static func projectedPlane(
+        _ image: UIImage, projection: PlanarSubjectRegistration.Projection, canvas: CGSize, renderer: CIContext
+    ) -> UIImage? {
+        guard projection.imageCorners.count == 4 else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let oriented = UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            image.draw(in: aspectFillRect(for: image, canvas: canvas))
+        }
+        guard let pixels = oriented.cgImage else { return nil }
+        let bounds = CGRect(origin: .zero, size: canvas)
+        let corners = projection.imageCorners.map { CIVector(x: $0.x * canvas.width, y: (1 - $0.y) * canvas.height) }
+        let warped = CIImage(cgImage: pixels).applyingFilter("CIPerspectiveTransform", parameters: [
+            "inputTopLeft": corners[0], "inputTopRight": corners[1],
+            "inputBottomRight": corners[2], "inputBottomLeft": corners[3]
+        ])
+        return renderer.createCGImage(warped, from: bounds).map { UIImage(cgImage: $0) }
     }
 
     /// Manuel hizalama: seçilen özne noktasını tuval ortasına getirip zoom uygular.
@@ -745,8 +965,7 @@ struct TimelapseComposer: TimelapseComposing {
     /// İki tam kareyi yumuşak çapraz geçişle harmanlar (crossfade).
     /// Video kapanışı: son kare tema zeminine yumuşakça karışır, ardından logo uygulama
     /// açılışındaki gibi dönerek ve yaylanarak belirir; "Flapse" yazısı altına gelir.
-    /// Toplam süre ~3 sn; logo ekranın en fazla dörtte biri kadar yer kaplar.
-    static func outroFrame(base: UIImage, t: CGFloat, assets: OutroAssets, size: CGSize, days: Int) -> CGImage? {
+    static func outroFrame(base: UIImage, t: CGFloat, assets: OutroAssets, size: CGSize) -> CGImage? {
         let fadeP = min(1, max(0, t / 0.2))
         let animP = min(1, max(0, (t - 0.16) / 0.34))
         let textP = min(1, max(0, (t - 0.4) / 0.18))
@@ -786,7 +1005,7 @@ struct TimelapseComposer: TimelapseComposing {
             let contentHeight = logoSize + spacing + textSize.height
             let logoCenter = CGPoint(
                 x: size.width / 2,
-                y: (size.height - contentHeight) / 2 + logoSize / 2
+                y: (size.height - contentHeight) / 2 + logoSize / 2 - (size.width > size.height ? shortSide * 0.11 : 0)
             )
 
             let rotation = CGFloat(-120) * (1 - easeOut(animP)) * .pi / 180
@@ -811,10 +1030,10 @@ struct TimelapseComposer: TimelapseComposing {
                 )
                 text.draw(at: titleOrigin, withAttributes: attributes)
 
-                let subtitle = String(localized: "\(days) günlük değişim", bundle: .appLanguage) as NSString
+                let subtitle = assets.copy.subtitle as NSString
                 let subtitleAttributes: [NSAttributedString.Key: Any] = [
                     .font: UIFont.systemFont(ofSize: fontSize * 0.62, weight: .medium),
-                    .foregroundColor: assets.ink.withAlphaComponent(0.65 * textP)
+                    .foregroundColor: assets.ink.withAlphaComponent(0.82 * textP)
                 ]
                 let subtitleSize = subtitle.size(withAttributes: subtitleAttributes)
                 subtitle.draw(
@@ -826,8 +1045,8 @@ struct TimelapseComposer: TimelapseComposing {
                 )
 
                 if let qr = assets.qr {
-                    let qrSide = shortSide * 0.115
-                    let padding = qrSide * 0.12
+                    let qrSide = shortSide * (size.width > size.height ? 0.145 : 0.125)
+                    let padding = qrSide * 0.15
                     let boxSide = qrSide + padding * 2
                     let boxRect = CGRect(
                         x: (size.width - boxSide) / 2,
@@ -844,10 +1063,10 @@ struct TimelapseComposer: TimelapseComposing {
                     UIImage(cgImage: qr).draw(in: boxRect.insetBy(dx: padding, dy: padding))
                     ctx.restoreGState()
 
-                    let caption = "Made with Flapse" as NSString
+                    let caption = assets.copy.credit as NSString
                     let captionAttributes: [NSAttributedString.Key: Any] = [
-                        .font: UIFont.systemFont(ofSize: fontSize * 0.5, weight: .semibold),
-                        .foregroundColor: assets.ink.withAlphaComponent(0.55 * textP)
+                        .font: UIFont.systemFont(ofSize: max(fontSize * 0.52, shortSide * 0.028), weight: .semibold),
+                        .foregroundColor: assets.ink.withAlphaComponent(0.80 * textP)
                     ]
                     let captionSize = caption.size(withAttributes: captionAttributes)
                     caption.draw(
@@ -883,55 +1102,115 @@ struct TimelapseComposer: TimelapseComposing {
         _ image: UIImage,
         anchor: FrameAnchor,
         reference: FrameAnchor,
+        subject: AlignmentSubject,
         canvas: CGSize,
-        context: CGContext
+        context: CGContext,
+        backdropContext: CIContext?
     ) {
-        let subjectHeightPoints = max(anchor.height * image.size.height, 1)
-        let desiredScale = (alignTargetHeight * canvas.height) / subjectHeightPoints
         let fitScale = min(canvas.width / max(image.size.width, 1), canvas.height / max(image.size.height, 1))
         let fillScale = max(canvas.width / max(image.size.width, 1), canvas.height / max(image.size.height, 1))
-        // Hatalı/küçük bir tespit tüm kareyi agresif biçimde yakınlaştırmasın. Alt
-        // sınır fotoğrafı tamamen görünür tutar; üst sınır normal aspect-fill'in
-        // yalnızca %25 üzerine izin verir.
-        let scale = min(max(desiredScale, fitScale), max(fillScale * 1.25, fitScale))
-        let target = CGPoint(x: alignTargetCenter.x * canvas.width, y: alignTargetCenter.y * canvas.height)
-        let subjectInImage = CGPoint(x: anchor.center.x * image.size.width, y: anchor.center.y * image.size.height)
+        let sourcePoint = CGPoint(x: anchor.center.x * image.size.width, y: anchor.center.y * image.size.height)
+        if subject == .group {
+            let fit = TimelapseFrameLayout.aspectFitRect(for: image.size, canvas: canvas)
+            let target = CGPoint(x: fit.minX + reference.center.x * fit.width,
+                                 y: fit.minY + reference.center.y * fit.height)
+            let scale = fittingVisibleSubject(anchor.extent, image: image.size, canvas: canvas,
+                                              source: sourcePoint, target: target, roll: 0, preferred: fitScale)
+            let placement = CGAffineTransform(scaleX: scale, y: scale)
+                .concatenating(CGAffineTransform(translationX: target.x - sourcePoint.x * scale,
+                                                y: target.y - sourcePoint.y * scale))
+            drawAlignedEdges(image, imageToCanvas: placement, canvas: canvas, context: context, renderer: backdropContext)
+            context.saveGState()
+            context.concatenate(placement)
+            image.draw(at: .zero)
+            context.restoreGState()
+            return
+        }
+        var scale: CGFloat
+        let targetY: CGFloat
+        let roll: CGFloat
+        if subject.preservesSubjectScale {
+            scale = fillScale
+            targetY = subject == .belly ? 0.55 : 0.48
+            roll = 0
+        } else {
+            targetY = subject == .animal ? reference.center.y : 0.42
+            let height = (subject == .animal ? 0.27 : 0.34) * canvas.height
+            let natural = height / max(anchor.height * image.size.height, 1)
+            let minScale = subject == .animal ? fitScale * 0.85 : fitScale
+            scale = min(max(natural, minScale), max(fillScale * (subject == .animal ? 1.75 : 1.35), fitScale))
+            // A tilted animal eye line also encodes pose, especially on a
+            // close three-quarter view. Preserve most of that pose instead of
+            // turning the whole photograph to make the eye line horizontal.
+            let maxRoll: CGFloat = subject == .animal ? 0.14 : 0.32
+            roll = -min(max(anchor.roll, -maxRoll), maxRoll)
+        }
+        let targetX = subject == .animal ? reference.center.x : 0.5
+        let target = CGPoint(x: targetX * canvas.width, y: targetY * canvas.height)
+        let subjectInImage = sourcePoint
+        if !subject.preservesSubjectScale {
+            let required = TimelapseFrameLayout.coveringScale(image: image.size, canvas: canvas,
+                                                            source: subjectInImage, target: target, roll: roll)
+            let faceBudget = canvas.height * 0.45 / max(anchor.height * image.size.height, 1)
+            let cropBudget = min(faceBudget, fillScale * 1.65)
+            // Prefer a full bleed only where it neither clips the head nor
+            // needlessly magnifies an extreme edge pose.
+            if required <= cropBudget { scale = max(scale, required) }
+        }
+        scale = fittingVisibleSubject(anchor.extent, image: image.size, canvas: canvas,
+                                      source: sourcePoint, target: target, roll: roll, preferred: scale)
+        let imageToCanvas = CGAffineTransform(translationX: -subjectInImage.x, y: -subjectInImage.y)
+            .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(rotationAngle: roll))
+            .concatenating(CGAffineTransform(translationX: target.x, y: target.y))
+        drawAlignedEdges(image, imageToCanvas: imageToCanvas, canvas: canvas, context: context, renderer: backdropContext)
 
         context.saveGState()
-        context.translateBy(x: target.x, y: target.y)          // öznenin geleceği yer
-        context.rotate(by: reference.roll - anchor.roll)        // referansa göre düzelt
-        context.scaleBy(x: scale, y: scale)                     // özneyi sabit boyuta getir
-        image.draw(at: CGPoint(x: -subjectInImage.x, y: -subjectInImage.y))
+        context.concatenate(imageToCanvas)
+        image.draw(at: .zero)
         context.restoreGState()
+    }
+
+    /// Backs the camera out only if the proposed pan/roll would cut an already
+    /// visible anatomical point. Does not resize subjects to a uniform height.
+    private static func fittingVisibleSubject(
+        _ extent: CGRect?, image: CGSize, canvas: CGSize, source: CGPoint, target: CGPoint,
+        roll: CGFloat, preferred: CGFloat
+    ) -> CGFloat {
+        guard let extent, !extent.isEmpty, !extent.isNull, !extent.isInfinite else { return preferred }
+        let rotate = CGAffineTransform(rotationAngle: roll)
+        let xs = [extent.minX, extent.maxX]
+        let ys = [extent.minY, extent.maxY]
+        var allowed = preferred
+        let margin = min(canvas.width, canvas.height) * 0.025
+        for x in xs {
+            for y in ys {
+                let p = CGPoint(x: x * image.width - source.x, y: y * image.height - source.y).applying(rotate)
+                if p.x > 0 { allowed = min(allowed, (canvas.width - target.x - margin) / p.x) }
+                if p.x < 0 { allowed = min(allowed, (target.x - margin) / -p.x) }
+                if p.y > 0 { allowed = min(allowed, (canvas.height - target.y - margin) / p.y) }
+                if p.y < 0 { allowed = min(allowed, (target.y - margin) / -p.y) }
+            }
+        }
+        return max(preferred * 0.63, allowed)
     }
 
     /// Tarih / not / uygulama etiketini seçilen köşelere çizer. Ücretsiz katmanda
     /// uygulama etiketi (filigran) her zaman görünür; Pro kullanıcı gizleyebilir.
-    private static func drawOverlays(size: CGSize, date: Date, settings: TimelapseExportSettings) {
+    private static func drawOverlays(size: CGSize, dateLabel: String?, settings: TimelapseExportSettings) {
         let overlay = settings.overlay
         let margin = size.width * 0.03
         let fontSize = size.height * 0.022
 
-        func draw(_ string: String, at corner: OverlayCorner, kern: CGFloat = 0) {
-            guard !string.isEmpty else { return }
-            let text = string as NSString
-            let shadow = NSShadow()
-            shadow.shadowColor = UIColor.black.withAlphaComponent(0.6)
-            shadow.shadowBlurRadius = 4
-            shadow.shadowOffset = CGSize(width: 0, height: 1)
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedSystemFont(ofSize: fontSize, weight: .semibold),
-                .foregroundColor: UIColor.white.withAlphaComponent(0.9),
-                .kern: kern,
-                .shadow: shadow
-            ]
-            let textSize = text.size(withAttributes: attributes)
-            let point = corner.origin(textSize: textSize, canvas: size, margin: margin)
-            text.draw(at: point, withAttributes: attributes)
+        func draw(_ string: String, at corner: OverlayCorner) {
+            guard let label = overlayLabel(string, canvas: size, corner: corner) else { return }
+            overlayLabelFill.setFill()
+            UIBezierPath(roundedRect: label.background, cornerRadius: label.radius).fill()
+            label.text.draw(in: label.frame)
         }
 
-        if overlay.showDate {
-            draw(dateFormatter.string(from: date), at: overlay.datePosition)
+        if let dateLabel {
+            draw(dateLabel, at: overlay.datePosition)
         }
         draw(overlay.note, at: overlay.notePosition)
         // Uygulama etiketi her zaman sağ altta; ücretsiz katmanda zorunlu, Pro'da gizlenebilir.
@@ -940,23 +1219,52 @@ struct TimelapseComposer: TimelapseComposing {
         }
     }
 
-    private static func drawAppMark(canvas: CGSize, margin: CGFloat, fontSize: CGFloat) {
-        let text = "FLAPSE" as NSString
-        let shadow = NSShadow()
-        shadow.shadowColor = UIColor.black.withAlphaComponent(0.6)
-        shadow.shadowBlurRadius = 4
-        shadow.shadowOffset = CGSize(width: 0, height: 1)
+    static let overlayLabelFill = UIColor.black.withAlphaComponent(0.56)
+
+    static func overlayLabel(_ string: String, canvas: CGSize, corner: OverlayCorner)
+        -> (text: NSAttributedString, frame: CGRect, background: CGRect, radius: CGFloat)? {
+        let value = string.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !value.isEmpty else { return nil }
+        let size = min(canvas.height * 0.022, canvas.width * 0.046)
+        let dx = size * 0.42
+        let dy = size * 0.20
+        let maxWidth = canvas.width * 0.45 - 2 * dx
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.monospacedSystemFont(ofSize: fontSize, weight: .semibold),
-            .foregroundColor: UIColor.white.withAlphaComponent(0.9),
-            .kern: 2,
-            .shadow: shadow
+            .font: UIFont.monospacedSystemFont(ofSize: size, weight: .semibold),
+            .foregroundColor: UIColor.white,
+            .paragraphStyle: paragraph
         ]
-        let textSize = text.size(withAttributes: attributes)
-        text.draw(
-            at: CGPoint(x: canvas.width - margin - textSize.width, y: canvas.height - margin - textSize.height),
-            withAttributes: attributes
-        )
+        let text = NSAttributedString(string: value, attributes: attributes)
+        let textSize = CGSize(width: min(maxWidth, ceil(text.size().width)), height: ceil(text.size().height))
+        let backgroundSize = CGSize(width: textSize.width + 2 * dx, height: textSize.height + 2 * dy)
+        let origin = corner.origin(textSize: backgroundSize, canvas: canvas, margin: canvas.width * 0.03)
+        let background = CGRect(origin: origin, size: backgroundSize)
+        return (text, background.insetBy(dx: dx, dy: dy), background, size * 0.28)
+    }
+
+    private static func drawAppMark(canvas: CGSize, margin: CGFloat, fontSize: CGFloat) {
+        let mark = appMark(canvas: canvas, margin: margin, fontSize: fontSize)
+        UIColor.black.withAlphaComponent(0.68).setFill()
+        UIBezierPath(roundedRect: mark.background, cornerRadius: mark.radius).fill()
+        mark.text.draw(in: mark.frame)
+    }
+
+    static func appMark(canvas: CGSize, margin: CGFloat, fontSize: CGFloat) -> (text: NSAttributedString, frame: CGRect, background: CGRect, radius: CGFloat) {
+        let size = max(fontSize, min(canvas.width, canvas.height) * 0.030)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: size, weight: .semibold),
+            .foregroundColor: UIColor.white,
+            .kern: size * 0.07
+        ]
+        let text = NSAttributedString(string: "FLAPSE", attributes: attributes)
+        let textSize = text.size()
+        let dx = size * 0.42
+        let dy = size * 0.20
+        let frame = CGRect(x: canvas.width - margin - textSize.width - dx, y: canvas.height - margin - textSize.height - dy,
+                           width: ceil(textSize.width), height: ceil(textSize.height))
+        return (text, frame, frame.insetBy(dx: -dx, dy: -dy), size * 0.28)
     }
 
     private static func drawLogoMark(in rect: CGRect, alpha: CGFloat = 0.5) {

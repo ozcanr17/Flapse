@@ -16,6 +16,7 @@ struct ProjectDetailView: View {
     @Environment(StoreService.self) private var store
     @Environment(\.theme) private var theme
     @Environment(\.customTabBarHidden) private var customTabBarHidden
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @State private var shareCardURL: URL?
     @State private var heroImage: UIImage?
@@ -33,6 +34,7 @@ struct ProjectDetailView: View {
     @State private var archiveTempURL: URL?
     @State private var archiveExportItem: ArchiveExportItem?
     @State private var isExportingArchive = false
+    @State private var archiveProgress: Double?
     @State private var archiveExportError: String?
     @State private var pendingShareAction: ProjectShareAction?
     @State private var isRenderingShareCard = false
@@ -82,7 +84,8 @@ struct ProjectDetailView: View {
         FeatureGate.canAddEntry(isPro: store.isPro, currentEntryCount: liveEntries.count)
     }
 
-    private var accent: Color { Theme.accent(for: project.category) }
+    private var accent: Color { theme.projectAccent(for: project.category) }
+    private var isTintedHeroPlaceholder: Bool { heroImage == nil && theme.hasTonalSurfaces }
 
     /// Her proje açılışı kendi izini kullanır; ortak bir ad, üst üste binen
     /// gezinmelerde işaretleri karıştırıp gerçekte olmayan saniyeler üretiyordu.
@@ -100,6 +103,8 @@ struct ProjectDetailView: View {
         liveEntries.filter { selectedEntryIDs.contains($0.id) }
     }
 
+    private var isStudioPresented: Bool { activeSheet == .export }
+
     var body: some View {
 
         let _ = PerfTrace.mark(traceName, "body evaluated")
@@ -110,6 +115,7 @@ struct ProjectDetailView: View {
                     .foregroundStyle(theme.ink)
                     .lineLimit(2)
                     .padding(.top, 2)
+                    .accessibilityIdentifier("projectDetailTitle")
 
                 heroCard
 
@@ -138,6 +144,8 @@ struct ProjectDetailView: View {
                 }
             }
             .padding(16)
+            .opacity(isStudioPresented ? 0 : 1)
+            .accessibilityHidden(isStudioPresented)
         }
         .background(theme.canvas.ignoresSafeArea())
         .onAppear { PerfTrace.end(traceName, "detay göründü") }
@@ -278,7 +286,11 @@ struct ProjectDetailView: View {
                 ZStack {
                     Color.black.opacity(0.25).ignoresSafeArea()
                     HStack(spacing: 10) {
-                        ProgressView().tint(.white)
+                        if let archiveProgress {
+                            ProgressView(value: archiveProgress).tint(.white).frame(width: 55)
+                        } else {
+                            ProgressView().tint(.white)
+                        }
                         Text("Arşiv hazırlanıyor…")
                             .font(Theme.body(14))
                             .foregroundStyle(.white)
@@ -383,10 +395,9 @@ struct ProjectDetailView: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold)).opacity(0.75)
             }
-            .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .padding(.vertical, 18)
-            .background(accent, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            .filledControlSurface(tint: accent, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 8, x: 0, y: 4)
             .overlay(alignment: .topTrailing) {
                 if due {
@@ -522,11 +533,17 @@ struct ProjectDetailView: View {
     }
 
     private func exportProjectArchive(format: ProjectArchive.ExportFormat) {
+        guard !isExportingArchive else { return }
         isExportingArchive = true
         Task {
-            defer { isExportingArchive = false }
+            defer {
+                isExportingArchive = false
+                archiveProgress = nil
+            }
             do {
-                let url = try await ProjectArchive.write(project: project, format: format)
+                let url = try await ProjectArchive.write(project: project, format: format) { done, total in
+                    archiveProgress = total > 0 && done < total ? Double(done) / Double(total) : nil
+                }
                 archiveTempURL = url
                 archiveExportItem = ArchiveExportItem(url: url)
             } catch {
@@ -710,23 +727,17 @@ struct ProjectDetailView: View {
                 heroTitle
             }
             .overlay(alignment: .topLeading) {
-                Label(project.category.displayName, systemImage: Theme.icon(for: project.category))
-                    .font(Theme.caption(12))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .liquidGlassBarCapsule()
-                    .padding(16)
+                heroCategoryBadge.padding(16)
             }
             .overlay(alignment: .topTrailing) {
                 if isCaptureDue {
                     Text("Bugün")
                         .font(Theme.caption(12))
                         .fontWeight(.semibold)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(theme.hasTonalSurfaces ? theme.ink : .black)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
-                        .background(.white, in: Capsule())
+                        .background(theme.hasTonalSurfaces ? theme.surface : .white, in: Capsule())
                         .padding(16)
                 }
             }
@@ -742,6 +753,29 @@ struct ProjectDetailView: View {
             }
     }
 
+    @ViewBuilder
+    private var heroCategoryBadge: some View {
+        let label = Label(project.category.displayName, systemImage: Theme.icon(for: project.category))
+            .font(Theme.caption(12))
+            .foregroundStyle(isTintedHeroPlaceholder ? theme.ink : .white)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+        if isTintedHeroPlaceholder {
+            label.background(theme.surface, in: Capsule())
+        } else if #available(iOS 26.0, *), !reduceTransparency {
+            label
+                .background {
+                    Capsule()
+                        .fill(.black.opacity(0.62))
+                        .glassEffect(.clear, in: Capsule())
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+        } else {
+            label.liquidGlassBarCapsule()
+        }
+    }
+
     private var heroArtwork: some View {
         GeometryReader { geometry in
             ZStack {
@@ -750,16 +784,20 @@ struct ProjectDetailView: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height)
+                } else if let wash = theme.coverWash(for: project.category) {
+                    wash
                 } else {
                     LinearGradient(
                         colors: [accent, accent.opacity(0.7)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 }
-                LinearGradient(
-                    colors: [.black.opacity(0.05), .clear, .black.opacity(0.6)],
-                    startPoint: .top, endPoint: .bottom
-                )
+                if !isTintedHeroPlaceholder {
+                    LinearGradient(
+                        colors: [.black.opacity(0.05), .clear, .black.opacity(0.6)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
             }
             .clipped()
         }
@@ -769,14 +807,14 @@ struct ProjectDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(project.title)
                 .font(.system(size: 30, weight: .bold, design: .default))
-                .foregroundStyle(.white)
+                .foregroundStyle(isTintedHeroPlaceholder ? theme.ink : .white)
             HStack(spacing: 6) {
                 Text("\(liveEntries.count)")
                     .monospacedDigit().fontWeight(.semibold)
                 Text("kare · \(project.cadence.displayName)")
             }
             .font(Theme.caption(13))
-            .foregroundStyle(.white.opacity(0.92))
+            .foregroundStyle(isTintedHeroPlaceholder ? theme.inkMuted : .white.opacity(0.92))
         }
         .padding(20)
     }
@@ -795,7 +833,8 @@ struct ProjectDetailView: View {
                 .foregroundStyle(accent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
-                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .adaptiveGlassSurface(in: RoundedRectangle(cornerRadius: 14, style: .continuous),
+                                      fallback: accent.opacity(0.12), tint: accent.opacity(0.08), interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("exportButton")
@@ -1120,10 +1159,9 @@ private struct BatchMetadataButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.headline(13))
-            .foregroundStyle(.white)
             .padding(.horizontal, 13)
             .frame(height: 42)
-            .background(accent.opacity(configuration.isPressed ? 0.72 : 1), in: Capsule())
+            .filledControlSurface(tint: accent, in: Capsule())
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
@@ -1382,17 +1420,14 @@ private struct FilterChip: View {
     let accent: Color
     let action: () -> Void
 
-    @Environment(\.theme) private var theme
-
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(Theme.caption(13))
                 .fontWeight(.semibold)
-                .foregroundStyle(isSelected ? .white : theme.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(isSelected ? accent : theme.surface, in: Capsule())
+                .filledControlSurface(tint: accent, in: Capsule(), isFilled: isSelected)
         }
         .buttonStyle(.plain)
     }

@@ -13,6 +13,7 @@ struct ContentView: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var isShowingSplash = true
+    @State private var splashHasCleared = false
     @State private var isDataReady = false
     @State private var milestoneMessage: String?
 
@@ -33,7 +34,8 @@ struct ContentView: View {
         ZStack {
             if isDataReady {
                 MainTabView()
-                    .accessibilityHidden(isShowingSplash && hasSeenWelcome)
+                    .accessibilityHidden(!splashHasCleared && hasSeenWelcome)
+                    .allowsHitTesting(splashHasCleared || !hasSeenWelcome)
             } else {
                 themeConfiguration.palette.canvas.ignoresSafeArea()
             }
@@ -82,7 +84,11 @@ struct ContentView: View {
             try? repository.purgeExpiredEntries(retentionDays: 30, now: Date())
             TimelapseLibrary.purgeExpired(context: modelContext)
             try? await Task.sleep(for: .seconds(1.3))
-            withAnimation(.easeOut(duration: 0.4)) { isShowingSplash = false }
+            withAnimation(.easeOut(duration: 0.4), completionCriteria: .removed) {
+                isShowingSplash = false
+            } completion: {
+                splashHasCleared = true
+            }
             Task { @MainActor in
                 await synchronizeSharedProjects()
             }

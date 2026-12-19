@@ -1,12 +1,10 @@
 # Flapse App Store Yayın Durumu
 
-Son güncelleme: 13 Ağustos 2026
+**19 Aralık 2026 güncel durum: Henüz App Review’a gönderme.** Aşağıdaki Ağustos özeti geçmiş imzalı IPA'ya aittir. Son kaynak, imzasız arşiv ve açık yayın kapıları için [QA yayın denetimine](QA/APP_STORE_READINESS.md) bak.
 
 ## Kısa sonuç
 
-Flapse'ın kod, Release derleme, güvenlik, gizlilik manifesti ve otomatik test tarafındaki hazırlıkları tamamlanmıştır. Uygulama henüz App Store'a gönderilmiş değildir. Yayın öncesinde Apple Developer Portal ve App Store Connect üzerinde yalnızca hesap sahibi tarafından tamamlanabilecek işlemler bulunmaktadır.
-
-Kod tarafındaki mevcut durum: **1.0 (1) yayın adayı hazır; Apple hesabındaki manuel adımlar tamamlandıktan sonra yüklenebilir.**
+Güncel koddan **1.0 (1) imzasız Release** arşivi oluştu. iPhone 14 simülatöründe son render, Ayarlar ve Ana Sayfa kilidi testleri geçti. İmzalı arşiv, canlı gizlilik metni, güncel mağaza görselleri, CloudKit Production, Sandbox ve gerçek cihaz TestFlight kontrolleri tamamlanmadı. Daha önce yüklenmiş build numarası varsa imzalı arşivden önce artır.
 
 Tek kanonik ve güncel gönderim sırası `YAYINLAMA_REHBERI.md` dosyasındadır. Bu dosya
 durum özeti olarak korunur; işlem sırasında nihai yönerge esas alınmalıdır.
@@ -24,7 +22,7 @@ durum özeti olarak korunur; işlem sırasında nihai yönerge esas alınmalıd�
 - Uygulama 20 arayüz dili içeriyor.
 - Ayrıntılı teknik denetim ve puanlar: `RELEASE_AUDIT_REPORT.md`.
 
-## Tamamlanan teknik çalışmalar
+## Ağustos adayında tamamlanan teknik çalışmalar
 
 - Swift 6 ve Strict Concurrency etkinleştirildi.
 - Release derlemesinde uyarılar hata olarak işleniyor.
@@ -100,7 +98,7 @@ App Store Connect'teki App Privacy formunda kod ve gizlilik politikasıyla uyuml
 | Diğer kullanıcı içeriği | Evet, feedback metni | Evet | Hayır | App Functionality |
 | Diğer diagnostik veriler | Evet, feedback'e eklenen uygulama/iOS/cihaz bilgisi | Evet | Hayır | App Functionality |
 
-Fotoğraflar, projeler ve videolar kullanıcının iCloud hesabında uygulama işlevi için tutulur; reklam veya üçüncü taraf tracking yapılmaz. Form sorularını yanıtlarken [Apple'ın App Privacy tanımlarını](https://developer.apple.com/app-store/app-privacy-details/) esas al.
+Kullanıcı iCloud yedeklemeyi açarsa proje kayıtları, fotoğraflar ve çekim bilgileri kişisel iCloud hesabıyla eşitlenir. Orijinal video klipler ve kaydedilen timelapse dosyaları Flapse tarafından iCloud ile eşitlenmez. Reklam veya üçüncü taraf takibi yapılmaz. Formu doldururken [Apple'ın App Privacy tanımlarını](https://developer.apple.com/app-store/app-privacy-details/) esas al.
 
 ### 5. StoreKit ürünlerini tamamla
 
@@ -201,6 +199,6 @@ yapılacaktır. Ayrıntılı kurulum ve güvenlik sınırları: `REVENUECAT_KURU
 
 ## Şu anda yayını engelleyen konular
 
-Kod tarafında bilinen kritik bir yayın engeli yoktur. Kalan engeller Apple hesabı üzerinde yapılacak CloudKit Production deploy, App Store Connect ürün/metadata/privacy işlemleri, içerik lisans kontrolü ve gerçek cihaz TestFlight doğrulamasıdır.
+Canlı gizlilik sayfasının güncelliğini `bash scripts/release_preflight.sh --require-live-policy` ile doğrula. Diğer engeller; güncel imzalı arşiv, CloudKit Production deploy, App Store Connect ürün/metadata/privacy işlemleri, ekran görüntüleri ve içerik lisans kontrolü ile gerçek cihaz TestFlight doğrulamasıdır.
 
 Bu adımlar tamamlanmadan uygulama için “App Store'da yayına hazır ve gönderildi” denmemelidir.

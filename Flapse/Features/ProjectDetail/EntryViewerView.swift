@@ -239,7 +239,7 @@ struct EntryViewerView: View {
                         Label("Yeniden Çek", systemImage: "camera.badge.clock")
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(theme.accent, in: Capsule())
+                            .filledControlSurface(tint: theme.accent, in: Capsule())
                     }
                 }
                 .font(Theme.headline(15))

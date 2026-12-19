@@ -16,11 +16,11 @@ struct LogoMark: View {
 
             ZStack {
                 Circle()
-                    .strokeBorder(.white.opacity(0.9), lineWidth: size * 0.032)
-                    .padding(size * 0.14)
+                    .strokeBorder(.white.opacity(0.9), lineWidth: size * 0.03)
+                    .padding(size * 0.10)
                 ApertureShape()
                     .stroke(.white, style: StrokeStyle(lineWidth: size * 0.052, lineCap: .round))
-                    .padding(size * 0.25)
+                    .padding(size * 0.21)
             }
             .rotationEffect(innerRotation)
         }
@@ -37,8 +37,9 @@ struct ApertureShape: Shape {
         let trim = 0.72
         var path = Path()
         for i in 0..<6 {
-            let start = point(center: center, radius: radius, angle: radians(Double(i) * 60 - 90))
-            let target = point(center: center, radius: innerRadius, angle: radians(Double(i) * 60))
+            let angle = -Double(i) * 60
+            let start = point(center: center, radius: radius, angle: radians(angle - 90))
+            let target = point(center: center, radius: innerRadius, angle: radians(angle + 180))
             let end = CGPoint(
                 x: start.x + (target.x - start.x) * trim,
                 y: start.y + (target.y - start.y) * trim

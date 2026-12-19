@@ -1,5 +1,7 @@
 # Independent second pass
 
+2026-12-06 independent source review: found duplicate-entry-ID trash lookup, expiry file retention, misleading destructive copy, mutable trial text and several possible free-tier entry route mismatches. Also flagged Sign in with Apple revocation guidance and the distinction between CloudKit metadata/photo sync and local video clip bytes. The primary session addressed and tested the scoped fixes in the [gap report](reports/MISSION_GAP_REVIEW_20261206.md). Independent read-only verdict: NO-GO. A blind user-style simulator pass by a separate reviewer still has not been run.
+
 Separate reviewer was tasked with starting from the source without reference to primary QA results. That reviewer is not the source of primary simulator observations. Independent end-to-end simulation and its separate release recommendation remain pending until independently executed.
 
 Completed independent work: source review of privacy, commerce, OS progress and saved media; separate macOS AVFoundation experiment with a synthetic 880 Hz tone. Passthrough with an audio mix held RMS at −21.1 dB across beginning, middle and end; two-stage AAC mix + passthrough measured −43.0/−21.1/−35.6 dB at the same positions. The compressed video SHA-256 stream hash matched both versions. This was not independent iOS testing. The primary iOS test then verified baked fades from decoded samples on iPhone 14 simulation.

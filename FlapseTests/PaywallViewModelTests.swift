@@ -86,6 +86,17 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertNotNil(vm.errorMessage)
     }
 
+    func testPendingPurchaseDoesNotUnlockOrDismissPaywall() async {
+        let store = FakeStore()
+        store.purchaseError = StoreError.purchasePending
+        let model = PaywallViewModel(store: store)
+        let result = await model.purchase(StorePackage(id: "monthly", displayName: "Monthly", displayPrice: "$1"))
+        XCTAssertFalse(result)
+        XCTAssertFalse(model.isPro)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertFalse(model.isPurchasing)
+    }
+
     func test_restore_abonelikVarsa_mesajYok() async {
         let store = FakeStore()
         store.restoreMakesPro = true

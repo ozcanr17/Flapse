@@ -30,7 +30,7 @@ enum PremiumFeature {
         case .smartAlignment:    String(localized: "Akıllı hizalama", bundle: .appLanguage)
         case .cloudBackup:       String(localized: "iCloud yedekleme", bundle: .appLanguage)
         case .coupleMode:        String(localized: "Birlikte Çekim", bundle: .appLanguage)
-        case .highResExport:     String(localized: "4K, filigransız export", bundle: .appLanguage)
+        case .highResExport:     String(localized: "Yüksek çözünürlüklü, filigransız dışa aktarma", bundle: .appLanguage)
         }
     }
 
@@ -38,7 +38,7 @@ enum PremiumFeature {
         switch self {
         case .unlimitedProjects: String(localized: "İstediğin kadar hikaye takip et", bundle: .appLanguage)
         case .smartAlignment:    String(localized: "Otomatik kare eşleştirme", bundle: .appLanguage)
-        case .cloudBackup:       String(localized: "Fotoğrafların hep güvende", bundle: .appLanguage)
+        case .cloudBackup:       String(localized: "Proje ve fotoğraflar iCloud ile eşitlenir. Video klipler ve kaydedilen timelapse dosyaları bu cihazda saklanır.", bundle: .appLanguage)
         case .coupleMode:        String(localized: "Davet linkiyle aynı projeye birlikte çekin", bundle: .appLanguage)
         case .highResExport:     String(localized: "Paylaşıma hazır video", bundle: .appLanguage)
         }
@@ -99,6 +99,14 @@ enum FeatureGate {
     /// Ücretsiz katmanda yalnızca EN YENİ proje erişilebilir kalır; eskiler kilitlenir.
     static func unlockedProjectID(isPro: Bool, projects: [(id: UUID, createdAt: Date)]) -> UUID? {
         if isPro { return nil }
-        return projects.max(by: { $0.createdAt < $1.createdAt })?.id
+        return projects.max { lhs, rhs in
+            lhs.createdAt == rhs.createdAt
+                ? lhs.id.uuidString < rhs.id.uuidString
+                : lhs.createdAt < rhs.createdAt
+        }?.id
+    }
+
+    static func canAccessProject(isPro: Bool, projectID: UUID, unlockedProjectID: UUID?) -> Bool {
+        isPro || projectID == unlockedProjectID
     }
 }

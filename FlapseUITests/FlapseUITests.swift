@@ -7,9 +7,93 @@ final class FlapseUITests: XCTestCase {
     }
 
     @MainActor
+    func testArabicKeepsTheFiveTabPositionsAndDestinations() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["--uitests", "-hasSeenWelcome", "YES", "-app.language", "ar"]
+        app.launch()
+        let items = ["homeTab", "projectsTab", "homeCaptureButton", "savedTab", "settingsButton"].map { app.buttons[$0] }
+        XCTAssertTrue(items[0].waitForExistence(timeout: 10))
+        XCTAssertTrue(items.allSatisfy(\.isHittable))
+        let positions = items.map { $0.frame.midX }
+        XCTAssertEqual(positions, positions.sorted())
+        XCTAssertEqual(Set(positions).count, 5)
+        for index in [1, 3, 4, 0] {
+            let item = items[index]
+            item.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in item.isSelected }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
+        }
+        attachScreenshot(of: app, named: "arabic-fixed-tab-order")
+    }
+
+    @MainActor
+    func testProjectDeleteCanBeCancelledAndDoesNotAffectAnotherProject() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["--uitests", "-hasSeenWelcome", "YES", "-app.language", "tr",
+                                "-auth.appleUserID", "uitest-user", "-debug.store.proOverride", "YES"]
+        app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
+        app.launch()
+        let projects = app.buttons["projectsTab"]
+        XCTAssertTrue(projects.waitForExistence(timeout: 10))
+        projects.tap()
+        let add = app.buttons["addProjectButton"]
+        for name in ["QA Neighbor", "QA Initial"] {
+            XCTAssertTrue(add.waitForExistence(timeout: 5))
+            add.tap()
+            let field = app.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(name)
+            app.buttons["Saç & Sakal"].tap()
+            app.buttons["Kaydet"].tap()
+            XCTAssertTrue(app.buttons["projectCard-\(name)"].waitForExistence(timeout: 8))
+        }
+
+        let initial = app.buttons["projectCard-QA Initial"]
+        initial.tap()
+        app.buttons["editButton"].tap()
+        let title = app.textFields.firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText(" Renamed")
+        app.buttons["Kaydet"].tap()
+        XCTAssertTrue(app.staticTexts["QA Initial Renamed"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let target = app.buttons["projectCard-QA Initial Renamed"]
+        let neighbor = app.buttons["projectCard-QA Neighbor"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        for shouldDelete in [false, true] {
+            target.press(forDuration: 0.8)
+            let delete = app.buttons["Sil"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5))
+            delete.tap()
+            let prompt = app.staticTexts["Proje Son Silinenler’e taşınsın mı?"]
+            XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+            attachScreenshot(of: app, named: shouldDelete ? "project-move-to-trash" : "project-delete-cancel")
+            if shouldDelete {
+                app.buttons["Sil"].firstMatch.tap()
+                XCTAssertTrue(target.waitForNonExistence(timeout: 8))
+            } else {
+                let cancel = app.buttons["Vazgeç"]
+                if cancel.exists {
+                    cancel.tap()
+                } else {
+                    let outside = app.otherElements["PopoverDismissRegion"].firstMatch
+                    XCTAssertTrue(outside.exists)
+                    outside.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.16)).tap()
+                }
+                XCTAssertTrue(prompt.waitForNonExistence(timeout: 5))
+                XCTAssertTrue(target.exists)
+            }
+            XCTAssertTrue(neighbor.exists)
+        }
+    }
+
+    @MainActor
     func testFullJourney() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["--uitests", "-auth.appleUserID", "uitest-user", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launchArguments += ["--uitests", "-auth.appleUserID", "uitest-user", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-debug.store.proOverride", "NO"]
         app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
         app.launch()
 
@@ -166,6 +250,7 @@ final class FlapseUITests: XCTestCase {
             "-auth.appleUserID", "uitest-user",
             "-AppleLanguages", "(tr)",
             "-AppleLocale", "tr_TR",
+            "-debug.store.proOverride", "NO",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"
         ]
         app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
@@ -350,23 +435,29 @@ final class FlapseUITests: XCTestCase {
         // Kamera hazır ya da hata ekranı — hangisi önce gelirse. Simülatörde donanım
         // olmadığından muhtemelen hata ekranı gelecek; asıl önemli olan bu ana kadar
         // geçen süre ve deklanşörün dokunuşa yanıt vermesi.
-        let closeButton = app.buttons["Kapat"]
+        let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if permission.waitForExistence(timeout: 2) {
+            let allow = permission.buttons.matching(NSPredicate(format: "label IN %@", ["İzin Ver", "Allow", "OK", "Tamam"])).firstMatch
+            if allow.exists { allow.tap() }
+        }
+        let closeButton = app.buttons["cameraFailureClose"]
         let shutter = app.buttons["cameraShutter"]
-        let appeared = shutter.waitForExistence(timeout: 8) || closeButton.waitForExistence(timeout: 1)
-        NSLog("TIMING_TEST: camera screen reached (shutter or closeButton)=\(appeared) at \(Date())")
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            closeButton.exists || (shutter.exists && shutter.isEnabled && shutter.isHittable)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
         attachScreenshot(of: app, named: "camera-screen-reached")
 
-        if shutter.exists {
+        if closeButton.exists {
+            closeButton.tap()
+            XCTAssertTrue(captureButton.waitForExistence(timeout: 5))
+        } else {
             NSLog("TIMING_TEST: shutter visible, tap at \(Date())")
             shutter.tap()
-            NSLog("TIMING_TEST: press-and-hold at \(Date())")
-            shutter.press(forDuration: 1.0)
-            NSLog("TIMING_TEST: hold released at \(Date())")
-        } else {
-            NSLog("TIMING_TEST: shutter not visible (expected on simulator without real camera hardware)")
+            // A successful project capture dismisses the camera.
+            XCTAssertTrue(captureButton.waitForExistence(timeout: 5))
         }
 
-        sleep(1)
         attachScreenshot(of: app, named: "camera-final-state")
     }
 

@@ -22,6 +22,8 @@ struct PhotoImportSheet: View {
     @State private var viewModel: PhotoImportViewModel
     @State private var selection: [SelectedPhoto] = []
     @State private var isShowingPhotoPicker = false
+    @State private var importStarted = false
+    @State private var pendingSelection: [SelectedPhoto]?
 
     private let mode: Mode
     private let maxSelection: Int?
@@ -71,11 +73,13 @@ struct PhotoImportSheet: View {
             .onChange(of: viewModel.phase, initial: true) { _, phase in
                 onPhaseChange(phase)
             }
-            .onDisappear { notifyFinishedIfNeeded() }
-            .fullScreenCover(isPresented: $isShowingPhotoPicker) {
+            .fullScreenCover(isPresented: $isShowingPhotoPicker, onDismiss: {
+                if let pendingSelection { selection = pendingSelection }
+                pendingSelection = nil
+            }) {
                 SystemPhotoPicker(maxSelectionCount: maxSelection, allowsVideo: targetIsVideo) { photos in
                     if !photos.isEmpty {
-                        selection = photos
+                        pendingSelection = photos
                     }
                     isShowingPhotoPicker = false
                 } onCancel: {
@@ -218,12 +222,9 @@ struct PhotoImportSheet: View {
     private var cadenceRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("ÇEKİM SIKLIĞI").font(Theme.caption(12)).foregroundStyle(theme.inkMuted).tracking(1)
-            Picker("Sıklık", selection: $viewModel.cadence) {
-                ForEach(CaptureCadence.allCases) { cadence in
-                    Text(cadence.displayName).tag(cadence)
-                }
+            FlapseSegmentedControl(label: "Sıklık", options: CaptureCadence.allCases, selection: $viewModel.cadence) {
+                Text($0.displayName)
             }
-            .pickerStyle(.segmented)
         }
     }
 
@@ -275,7 +276,7 @@ struct PhotoImportSheet: View {
     }
 
     private var canImport: Bool {
-        guard !selection.isEmpty else { return false }
+        guard !selection.isEmpty, !isShowingPhotoPicker, !importStarted else { return false }
         if case .newProject = mode { return viewModel.isValidNewProject }
         return true
     }
@@ -349,6 +350,8 @@ struct PhotoImportSheet: View {
     }
 
     private func startImport() {
+        guard canImport else { return }
+        importStarted = true
         let isVideo = targetIsVideo
         var sources: [PhotoImportSource] = []
         sources.reserveCapacity(selection.count)
@@ -363,7 +366,7 @@ struct PhotoImportSheet: View {
                 await viewModel.importInto(project: project, sources: sources)
             }
             if case .done = viewModel.phase {
-                dismiss()
+                notifyFinishedIfNeeded()
             }
         }
     }

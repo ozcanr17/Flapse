@@ -173,28 +173,61 @@ enum SoundtrackTranscoder {
 /// tracker) vuruşlar düzenli bir ızgara olarak izlenir.
 enum AudioBeatAnalyzer {
 
+    struct TimelineAnalysis: Sendable {
+        let peaks: [Float]
+        let beats: [Double]
+    }
+
+    static func timeline(in url: URL, knownBeats: [Double]?) async throws -> TimelineAnalysis {
+        let worker = Task.detached(priority: .userInitiated) {
+            let samples = try await decodeSamples(url)
+            let stride = max(1, (samples.count + 1_599) / 1_600)
+            var peaks: [Float] = []
+            for start in Swift.stride(from: 0, to: samples.count, by: stride) {
+                try Task.checkCancellation()
+                peaks.append(samples[start..<min(start + stride, samples.count)].reduce(0) {
+                    max($0, abs($1))
+                })
+            }
+            return TimelineAnalysis(peaks: peaks, beats: knownBeats ?? detectedBeats(samples))
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
     static func beats(in url: URL) async throws -> [Double] {
-        try await Task.detached(priority: .userInitiated) {
+        let analysis = Task.detached(priority: .userInitiated) {
             try await analyze(url)
-        }.value
+        }
+        return try await withTaskCancellationHandler {
+            try await analysis.value
+        } onCancel: {
+            analysis.cancel()
+        }
     }
 
     private static let sampleRate = 22050.0
-    private static let hop = 512
+    private static let hop = 256
+    private static let analysisWindow = 1024
 
     private static func analyze(_ url: URL) async throws -> [Double] {
+        try detectedBeats(await decodeSamples(url))
+    }
+
+    static func detectedBeats(_ samples: [Float]) -> [Double] {
         let hopDuration = Double(hop) / sampleRate
-        let samples = try await decodeSamples(url)
         guard samples.count >= hop * 16 else { return [] }
 
         let envelope = onsetEnvelope(samples: samples)
+        guard !Task.isCancelled else { return [] }
         guard envelope.count > 32 else { return [] }
         let period = tempoPeriod(envelope: envelope, hopDuration: hopDuration)
-        let beats = trackBeats(envelope: envelope, period: period, hopDuration: hopDuration)
-        if beats.count >= 2 { return beats }
-
-        let total = Double(envelope.count) * hopDuration
-        return stride(from: period, through: total, by: period).map { $0 }
+        let centerOffset = Double(analysisWindow) / (2 * sampleRate)
+        return trackBeats(envelope: envelope, period: period, hopDuration: hopDuration)
+            .map { $0 + centerOffset }
     }
 
     private static func decodeSamples(_ url: URL) async throws -> [Float] {
@@ -210,27 +243,30 @@ enum AudioBeatAnalyzer {
             AVLinearPCMIsNonInterleaved: false
         ]
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+        guard reader.canAdd(output) else { throw TimelapseComposerError.writerFailed }
         reader.add(output)
-        reader.startReading()
+        guard reader.startReading() else { throw reader.error ?? TimelapseComposerError.writerFailed }
+        defer { if reader.status == .reading { reader.cancelReading() } }
 
         var samples: [Float] = []
         while let buffer = output.copyNextSampleBuffer(),
               let block = CMSampleBufferGetDataBuffer(buffer) {
+            try Task.checkCancellation()
             var length = 0
             var pointer: UnsafeMutablePointer<CChar>?
             CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &pointer)
             guard let pointer else { continue }
             let count = length / MemoryLayout<Int16>.size
             pointer.withMemoryRebound(to: Int16.self, capacity: count) { raw in
-                samples.reserveCapacity(samples.count + count)
                 for i in 0..<count { samples.append(Float(raw[i]) / 32768) }
             }
         }
+        if let error = reader.error { throw error }
         return samples
     }
 
     private static func onsetEnvelope(samples: [Float]) -> [Float] {
-        let win = 1024
+        let win = analysisWindow
         let bins = win / 2
         guard samples.count >= win,
               let fft = vDSP.FFT(log2n: vDSP_Length(10), radix: .radix2, ofType: DSPSplitComplex.self) else { return [] }
@@ -260,6 +296,7 @@ enum AudioBeatAnalyzer {
 
         var frame = 0
         while frame + win <= samples.count {
+            if Task.isCancelled { return [] }
             vDSP.multiply(samples[frame..<(frame + win)], window, result: &windowed)
             windowed.withUnsafeBufferPointer { buf in
                 buf.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: bins) { complexPtr in
@@ -294,14 +331,13 @@ enum AudioBeatAnalyzer {
         guard flux.count > 8 else { return [] }
 
         let meanRadius = Int(0.5 * sampleRate / Double(hop))
+        var cumulative = [Double](repeating: 0, count: flux.count + 1)
+        for i in flux.indices { cumulative[i + 1] = cumulative[i] + Double(flux[i]) }
         var detrended = [Float](repeating: 0, count: flux.count)
         for i in flux.indices {
             let lo = max(0, i - meanRadius)
             let hi = min(flux.count - 1, i + meanRadius)
-            var mean: Float = 0
-            flux.withUnsafeBufferPointer { buf in
-                vDSP_meanv(buf.baseAddress! + lo, 1, &mean, vDSP_Length(hi - lo + 1))
-            }
+            let mean = Float((cumulative[hi + 1] - cumulative[lo]) / Double(hi - lo + 1))
             detrended[i] = max(0, flux[i] - mean)
         }
         var mean: Float = 0
@@ -337,7 +373,7 @@ enum AudioBeatAnalyzer {
             return (scores[i].lag, scores[lo...hi].map(\.score).reduce(0, +))
         }
         guard let best = smoothed.map(\.score).max(), best > 0 else { return 0.5 }
-        let chosen = smoothed.first { $0.score >= best * 0.9 }?.lag ?? minLag
+        let chosen = smoothed.max { $0.score < $1.score }?.lag ?? minLag
         return Double(chosen) * hopDuration
     }
 
@@ -394,7 +430,20 @@ enum AudioBeatAnalyzer {
             kept = stride(from: start, to: kept.count, by: 2).map { kept[$0] }
         }
 
-        return kept.map { index in
+        // The tempo tracker proposes the beat. Anchor each proposal to an
+        // observed attack nearby and discard unsupported positions.
+        let radius = max(1, min(Int(0.095 / hopDuration), Int(tau * 0.16)))
+        var lastPeak = 0
+        return kept.compactMap { proposal in
+            let lo = max(1, proposal - radius, lastPeak + 1)
+            let hi = min(envelope.count - 2, proposal + radius)
+            guard lo <= hi,
+                  let index = (lo...hi).filter({
+                      envelope[$0] >= envelope[$0 - 1] && envelope[$0] >= envelope[$0 + 1]
+                  }).max(by: { envelope[$0] < envelope[$1] }),
+                  envelope[index] > max(threshold, 0)
+            else { return nil }
+            lastPeak = index
             var refined = Double(index)
             if index > 0, index + 1 < envelope.count {
                 let a = Double(envelope[index - 1])
@@ -405,7 +454,7 @@ enum AudioBeatAnalyzer {
                     refined += min(0.5, max(-0.5, 0.5 * (a - c) / curvature))
                 }
             }
-            return (refined + 1) * hopDuration
+            return refined * hopDuration
         }
     }
 }
@@ -441,7 +490,14 @@ enum SoundtrackMuxer {
     }
 
     static func mux(videoURL: URL, audioURL: URL, startOffset: Double = 0) async throws -> URL {
-        try await mux(videoURL: videoURL, audioURL: audioURL, startOffset: startOffset, allowRetry: true)
+        let worker = Task.detached(priority: .userInitiated) {
+            try await mux(videoURL: videoURL, audioURL: audioURL, startOffset: startOffset, allowRetry: true)
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
     }
 
     private static func mux(videoURL: URL, audioURL: URL, startOffset: Double, allowRetry: Bool) async throws -> URL {
@@ -485,33 +541,10 @@ enum SoundtrackMuxer {
             .appendingPathComponent("timelapse-audio-\(UUID().uuidString)")
             .appendingPathExtension("mp4")
 
-        let mixedURL = outputURL.deletingPathExtension().appendingPathExtension("m4a")
-        defer { try? FileManager.default.removeItem(at: mixedURL) }
         do {
-            // Passthrough does not render volume ramps. Bake only the audio so
-            // muxing can preserve the compressed video and its resolution.
-            guard let audioExport = AVAssetExportSession(asset: audioComposition, presetName: AVAssetExportPresetAppleM4A)
-            else { throw TimelapseComposerError.writerFailed }
-            audioExport.audioMix = mix
-            try await audioExport.export(to: mixedURL, as: .m4a)
-            try Task.checkCancellation()
-
-            let mixedAsset = AVURLAsset(url: mixedURL)
-            let composition = AVMutableComposition()
-            guard let mixedTrack = try await mixedAsset.loadTracks(withMediaType: .audio).first,
-                  let outVideo = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-                  let outAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-            else { throw TimelapseComposerError.writerFailed }
-            try outVideo.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: videoTrack, at: .zero)
-            outVideo.preferredTransform = try await videoTrack.load(.preferredTransform)
-            let mixedRange = try await mixedTrack.load(.timeRange)
-            try outAudio.insertTimeRange(
-                CMTimeRange(start: mixedRange.start, duration: min(mixedRange.duration, videoDuration)),
-                of: mixedTrack, at: .zero
-            )
-            guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough)
-            else { throw TimelapseComposerError.writerFailed }
-            try await export.export(to: outputURL, as: .mp4)
+            try await writeMovie(videoAsset: videoAsset, videoTrack: videoTrack, duration: videoDuration,
+                                 audioAsset: audioComposition, mixedTrack: compAudio, mix: mix,
+                                 sourceAudioTrack: audioTrack, destination: outputURL)
         } catch {
             try? FileManager.default.removeItem(at: outputURL)
             try Task.checkCancellation()
@@ -521,5 +554,91 @@ enum SoundtrackMuxer {
         }
         try? FileManager.default.removeItem(at: videoURL)
         return outputURL
+    }
+
+    private static func writeMovie(
+        videoAsset: AVAsset, videoTrack: AVAssetTrack, duration: CMTime,
+        audioAsset: AVAsset, mixedTrack: AVAssetTrack, mix: AVAudioMix,
+        sourceAudioTrack: AVAssetTrack, destination: URL
+    ) async throws {
+        let videoReader = try AVAssetReader(asset: videoAsset)
+        let audioReader = try AVAssetReader(asset: audioAsset)
+        let videoOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: nil)
+        let audioOutput = AVAssetReaderAudioMixOutput(audioTracks: [mixedTrack], audioSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true
+        ])
+        audioOutput.audioMix = mix
+        guard videoReader.canAdd(videoOutput), audioReader.canAdd(audioOutput),
+              let videoFormat = try await videoTrack.load(.formatDescriptions).first else {
+            throw TimelapseComposerError.writerFailed
+        }
+        videoReader.add(videoOutput)
+        audioReader.add(audioOutput)
+
+        let inputAudioFormat = try await sourceAudioTrack.load(.formatDescriptions).first
+        let audioStream = inputAudioFormat.flatMap { CMAudioFormatDescriptionGetStreamBasicDescription($0)?.pointee }
+        let sampleRate = audioStream?.mSampleRate == 48_000 ? 48_000.0 : 44_100.0
+        let channels = audioStream?.mChannelsPerFrame == 1 ? 1 : 2
+        let writer = try AVAssetWriter(outputURL: destination, fileType: .mp4)
+        writer.shouldOptimizeForNetworkUse = true
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: videoFormat)
+        videoInput.transform = try await videoTrack.load(.preferredTransform)
+        let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: channels,
+            AVEncoderBitRateKey: channels == 1 ? 96_000 : 160_000
+        ])
+        guard writer.canAdd(videoInput), writer.canAdd(audioInput) else { throw TimelapseComposerError.writerFailed }
+        writer.add(videoInput)
+        writer.add(audioInput)
+        defer {
+            if videoReader.status == .reading { videoReader.cancelReading() }
+            if audioReader.status == .reading { audioReader.cancelReading() }
+            if writer.status == .writing { writer.cancelWriting() }
+        }
+        guard writer.startWriting(), videoReader.startReading(), audioReader.startReading() else {
+            throw writer.error ?? videoReader.error ?? audioReader.error ?? TimelapseComposerError.writerFailed
+        }
+        writer.startSession(atSourceTime: .zero)
+
+        // Encode PCM directly into the MP4 so AVAssetWriter records AAC priming
+        // in the final track's edit list. Keep the H.264 video samples unchanged.
+        var videoDone = false
+        var audioDone = false
+        while !videoDone || !audioDone {
+            try Task.checkCancellation()
+            guard writer.status == .writing else { throw writer.error ?? TimelapseComposerError.writerFailed }
+            let advanced = try autoreleasepool {
+                var advanced = false
+                if !videoDone, videoInput.isReadyForMoreMediaData {
+                    if let sample = videoOutput.copyNextSampleBuffer() {
+                        guard videoInput.append(sample) else { throw writer.error ?? TimelapseComposerError.writerFailed }
+                    } else {
+                        videoDone = true
+                        videoInput.markAsFinished()
+                    }
+                    advanced = true
+                }
+                if !audioDone, audioInput.isReadyForMoreMediaData {
+                    if let sample = audioOutput.copyNextSampleBuffer() {
+                        guard audioInput.append(sample) else { throw writer.error ?? TimelapseComposerError.writerFailed }
+                    } else {
+                        audioDone = true
+                        audioInput.markAsFinished()
+                    }
+                    advanced = true
+                }
+                return advanced
+            }
+            if !advanced { try await Task.sleep(for: .milliseconds(2)) }
+        }
+        if let error = videoReader.error ?? audioReader.error { throw error }
+        writer.endSession(atSourceTime: duration)
+        await writer.finishWriting()
+        try Task.checkCancellation()
+        guard writer.status == .completed else { throw writer.error ?? TimelapseComposerError.writerFailed }
     }
 }

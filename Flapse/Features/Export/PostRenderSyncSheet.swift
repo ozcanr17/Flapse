@@ -19,6 +19,7 @@ struct PostRenderSyncSheet: View {
     @State private var videoDuration: Double = 0
     @State private var isPreparing = true
     @State private var isExporting = false
+    @State private var exportError: String?
     @State private var rebuildTask: Task<Void, Never>?
     @State private var loopObserver: NSObjectProtocol?
 
@@ -93,6 +94,12 @@ struct PostRenderSyncSheet: View {
             }
         }
         .task { await prepare() }
+        .interactiveDismissDisabled(isExporting)
+        .alert("Hata", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
+            Button("Tamam") { exportError = nil }
+        } message: {
+            Text(exportError ?? "")
+        }
         .onDisappear {
             rebuildTask?.cancel()
             player.pause()
@@ -111,6 +118,7 @@ struct PostRenderSyncSheet: View {
         videoDuration = (try? await videoAsset.load(.duration).seconds) ?? 0
         offset = min(initialOffset, max(0, musicDuration - 3))
         await rebuildPreview()
+        guard !Task.isCancelled else { return }
         isPreparing = false
         player.play()
     }
@@ -129,7 +137,7 @@ struct PostRenderSyncSheet: View {
             videoURL: videoURL,
             audioURL: soundtrackURL,
             startOffset: offset
-        ) else { return }
+        ), !Task.isCancelled else { return }
         let wasPlaying = player.rate > 0
         if let loopObserver {
             NotificationCenter.default.removeObserver(loopObserver)
@@ -155,11 +163,14 @@ struct PostRenderSyncSheet: View {
     private func confirmAndExport() {
         isExporting = true
         Task {
-            let result = try? await SoundtrackMuxer.mux(videoURL: videoURL, audioURL: soundtrackURL, startOffset: offset)
-            isExporting = false
-            guard let result else { return }
-            onConfirm(result, offset)
-            dismiss()
+            defer { isExporting = false }
+            do {
+                let result = try await SoundtrackMuxer.mux(videoURL: videoURL, audioURL: soundtrackURL, startOffset: offset)
+                onConfirm(result, offset)
+                dismiss()
+            } catch {
+                exportError = error.localizedDescription
+            }
         }
     }
 

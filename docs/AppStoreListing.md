@@ -51,15 +51,15 @@ STAY ON STREAK
 
 TOGETHER & EVERYWHERE
 • Capture Together: send a link, and a friend joins your project — both of you add frames to one shared story
-• iCloud backup: your projects return on devices using the same iCloud account
+• iCloud backup: sync projects and photos across devices; video files stay on the device
 • Before & After share cards and on-device AI captions for posting
 • 20 languages, switchable inside the app
 
 PRIVACY FIRST
-Your photos stay on your device unless you enable iCloud backup. No ads, no tracking, no third-party analytics. AI runs on-device.
+Flapse syncs your photos only if you turn on iCloud backup or use Capture Together. No ads, no tracking, no third-party analytics. AI runs on-device.
 
 FLAPSE PRO
-Unlimited projects and frames, per-photo alignment, fluid AI transitions, music and beat sync, Capture Together, iCloud backup, auto-sorting and watermark-free 4K export. Eligible new subscribers can start with a 7-day free trial; a one-time lifetime unlock is also available.
+Unlimited projects and frames, per-photo alignment, fluid AI transitions, music and beat sync, Capture Together, iCloud backup, auto-sorting and high-resolution export with an optional in-frame watermark. Eligible new subscribers can start with a 7-day free trial; a one-time lifetime unlock is also available.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://ozcanr17.github.io/Flapse/privacy
@@ -95,15 +95,15 @@ SERİNİ KORU
 
 BİRLİKTE VE HER YERDE
 • Birlikte Çekim: bir bağlantı gönder, arkadaşın projene katılsın — aynı hikayeye ikiniz de kare ekleyin
-• iCloud yedekleme: aynı iCloud hesabını kullanan cihazlarında projelerine kavuş
+• iCloud yedekleme: projelerini ve fotoğraflarını eşitle; video dosyaları cihazda kalır
 • Önce & Sonra kartları ve cihaz üstü AI paylaşım metinleri
 • Uygulama içinden değiştirilebilen 20 dil
 
 ÖNCE GİZLİLİK
-Fotoğrafların, iCloud yedeklemeyi açmadıkça cihazında kalır. Reklam yok, takip yok, üçüncü taraf analitik yok. Yapay zeka cihazda çalışır.
+Flapse fotoğraflarını yalnızca iCloud yedeklemeyi açtığında veya Birlikte Çekim’i kullandığında eşitler. Reklam yok, takip yok, üçüncü taraf analitik yok. Yapay zeka cihazda çalışır.
 
 FLAPSE PRO
-Sınırsız proje ve kare, kare kare hizalama, akışkan AI geçişler, müzik ve ritim senkronu, Birlikte Çekim, iCloud yedekleme, otomatik ayırma ve filigransız 4K dışa aktarma. Uygun yeni aboneler 7 günlük ücretsiz denemeyle başlayabilir; tek seferlik ömür boyu seçeneği de vardır.
+Sınırsız proje ve kare, kare kare hizalama, akışkan AI geçişler, müzik ve ritim senkronu, Birlikte Çekim, iCloud yedekleme, otomatik ayırma ve yüksek çözünürlüklü dışa aktarma. Videonun sağ alt köşesindeki filigranı istersen gizleyebilirsin. Uygun yeni aboneler 7 günlük ücretsiz denemeyle başlayabilir; tek seferlik ömür boyu seçeneği de vardır.
 ```
 
 ## Keywords (100 chars, comma-separated, no spaces)
@@ -143,7 +143,7 @@ Localized IAP display names: Pro (Aylık/Monthly), Pro (Yıllık/Yearly), Pro (�
 ## App Review Notes (paste into the Notes field)
 
 ```
-Flapse is a daily-photo timelapse app. No account is required: Sign in with Apple is optional (a "Continue without signing in" option is offered). Sign in with Apple and the device's iCloud account are separate; project sync uses the user's private iCloud account only when iCloud backup is enabled. Flapse stores the optional Apple sign-in identifier only in the device Keychain and sends no account record to a developer server. The local sign-in record can be deleted in Settings → Hesap → Hesabı sil.
+Flapse is a daily-photo timelapse app. No account is required: Sign in with Apple is optional (a "Continue without signing in" option is offered). Sign in with Apple and the device's iCloud account are separate; personal iCloud backup is turned on in Settings. It syncs project records and photos, not original video clip or rendered timelapse files. Flapse stores the optional Apple sign-in identifier only in the device Keychain and sends no account record to a developer server. The local sign-in record can be deleted in Settings → Hesap → Hesabı sil.
 
 • Pro paywall: tap + on the home screen after one project exists, or Settings → Upgrade. Eligible new subscribers receive a 7-day free trial; a sandbox account can complete the flow.
 • Capture Together requires an iCloud account; without one the app falls back to a plain text invite. Testing needs two iCloud accounts (owner shares a link, invitee joins).

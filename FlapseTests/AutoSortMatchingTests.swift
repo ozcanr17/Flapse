@@ -3,6 +3,19 @@ import XCTest
 
 final class AutoSortMatchingTests: XCTestCase {
 
+    func testClassifierLabelsRecoverSubjectsWithoutLandmarks() {
+        XCTAssertEqual(SubjectClassifier.kindFromLabels(["human_face"]), .person)
+        XCTAssertEqual(SubjectClassifier.kindFromLabels(["domestic_cat"]), .animal)
+        XCTAssertEqual(SubjectClassifier.kindFromLabels(["houseplant"]), .plant)
+        XCTAssertEqual(SubjectClassifier.kindFromLabels(["chair"]), .object)
+    }
+
+    func testIncompatibleOlderVectorDoesNotHideValidReference() {
+        let signature = SubjectSignature(kind: .person, vector: [1, 0], labels: [])
+        let set = ProjectSignatureSet(projectID: UUID(), kind: .person, vectors: [[0], [1, 0]])
+        XCTAssertEqual(ProjectMatcher.score(for: signature, in: set), 0)
+    }
+
     func test_featureVector_dataRoundTrip() {
         let vector: [Float] = [0.1, -0.5, 2.0, 3.25]
         let restored = FeatureVector.vector(from: FeatureVector.data(from: vector))

@@ -67,10 +67,7 @@ struct HomeView: View {
         order: .reverse
     ) private var liveEntries: [Entry]
     @Environment(\.theme) private var theme
-
-    private var liveProjects: [Project] {
-        projects.filter { !$0.isDeleted && $0.deletedAt == nil && !$0.isHidden }
-    }
+    @Environment(StoreService.self) private var store
 
     private var dailyTip: LocalizedStringKey {
         Calendar.current.component(.day, from: Date()).isMultiple(of: 2)
@@ -88,10 +85,17 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let live = liveProjects
+        let active = projects.filter { !$0.isDeleted && $0.deletedAt == nil }
+        let live = active.filter { !$0.isHidden }
+        let isPro = store.isPro
+        let unlockedID = isPro ? nil : FeatureGate.unlockedProjectID(
+            isPro: false,
+            projects: active.map { (id: $0.id, createdAt: $0.createdAt) }
+        )
         let metrics = HomeMetrics(entries: liveEntries)
         let due = live.filter {
-            $0.cadence.isCaptureDue(lastCapture: metrics.latestEntryByProjectID[$0.id]?.capturedAt)
+            FeatureGate.canAccessProject(isPro: isPro, projectID: $0.id, unlockedProjectID: unlockedID)
+                && $0.cadence.isCaptureDue(lastCapture: metrics.latestEntryByProjectID[$0.id]?.capturedAt)
         }
         return ZStack {
             theme.canvas.ignoresSafeArea()
@@ -164,7 +168,7 @@ struct HomeView: View {
                 .font(.headline)
                 .foregroundStyle(theme.accent)
                 .frame(width: 36, height: 36)
-                .background(theme.accent.opacity(0.1), in: Circle())
+                .background(theme.accentWash ?? theme.accent.opacity(0.1), in: Circle())
             Text(dailyTip)
                 .font(.subheadline)
                 .foregroundStyle(theme.inkMuted)
@@ -181,7 +185,7 @@ struct HomeView: View {
                 .font(.system(size: 34, weight: .regular))
                 .foregroundStyle(theme.accent)
                 .frame(width: 72, height: 72)
-                .background(theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(theme.accentWash ?? theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
@@ -310,10 +314,10 @@ private struct DailyCaptureCard: View {
                             .resizable()
                             .scaledToFill()
                     } else {
-                        Theme.accent(for: project.category).opacity(0.14)
+                        theme.coverWash(for: project.category) ?? Theme.accent(for: project.category).opacity(0.14)
                         Image(systemName: Theme.icon(for: project.category))
                             .font(.title3.weight(.semibold))
-                            .foregroundStyle(Theme.accent(for: project.category))
+                            .foregroundStyle(theme.projectAccent(for: project.category))
                     }
                 }
                 .frame(width: 64, height: 64)
@@ -334,14 +338,14 @@ private struct DailyCaptureCard: View {
                 Spacer()
                 Image(systemName: project.category.isVideoMode ? "video.fill" : "camera.fill")
                     .font(.headline)
-                    .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(theme.accent, in: Circle())
+                    .filledControlSurface(tint: theme.accent, in: Circle())
             }
             .padding(14)
             .contentShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("homeDueCapture-\(project.title)")
         .cardStyle()
         .task(id: last?.imageCacheKey) {
             guard let last else { return }
@@ -354,9 +358,10 @@ private struct DueRowThumb: View {
     let project: Project
     let latestEntry: Entry?
 
+    @Environment(\.theme) private var theme
     @State private var photo: UIImage?
 
-    private var accent: Color { Theme.accent(for: project.category) }
+    private var accent: Color { theme.projectAccent(for: project.category) }
     var body: some View {
         let last = latestEntry
         ZStack {
@@ -365,7 +370,7 @@ private struct DueRowThumb: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                accent.opacity(0.14)
+                theme.coverWash(for: project.category) ?? accent.opacity(0.14)
                 Image(systemName: Theme.icon(for: project.category))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(accent)
@@ -438,10 +443,9 @@ struct ActivityHeroCard: View {
             if dueCount > 0 {
                 Label("Bugün \(dueCount) projede çekim zamanı", systemImage: "bell.fill")
                     .font(Theme.caption(12))
-                    .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(theme.accent, in: Capsule())
+                    .filledControlSurface(tint: theme.accent, in: Capsule())
             } else {
                 Label("Bugün için her şey tamam", systemImage: "checkmark.circle.fill")
                     .font(Theme.caption(12))

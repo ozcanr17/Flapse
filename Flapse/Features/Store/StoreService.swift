@@ -1,4 +1,5 @@
 import StoreKit
+import Foundation
 
 /// Mağaza/yetki katmanına erişimin tek kapısı. Arayüz ve ViewModel'lar bunu tanır;
 /// testte sahte (fake) bir implementasyon enjekte edilebilir.
@@ -68,16 +69,19 @@ final class StoreService: StoreServiceProtocol {
             }
             var built: [StorePackage] = []
             for product in storeProducts {
-                var hasTrial = false
+                var trialLength: String?
                 if let subscription = product.subscription,
-                   subscription.introductoryOffer?.paymentMode == .freeTrial {
-                    hasTrial = await subscription.isEligibleForIntroOffer
+                   let offer = subscription.introductoryOffer,
+                   offer.paymentMode == .freeTrial,
+                   await subscription.isEligibleForIntroOffer {
+                    trialLength = Self.description(for: offer.period, count: offer.periodCount)
                 }
                 built.append(StorePackage(
                     id: product.id,
                     displayName: product.displayName,
                     displayPrice: product.displayPrice,
-                    hasTrial: hasTrial
+                    trialLength: trialLength,
+                    billingPeriod: product.subscription.flatMap { Self.description(for: $0.subscriptionPeriod) }
                 ))
             }
             packages = built
@@ -85,6 +89,25 @@ final class StoreService: StoreServiceProtocol {
             storeProducts = []
             packages = []
         }
+    }
+
+    private static func description(for period: Product.SubscriptionPeriod, count: Int = 1) -> String? {
+        let unit: Calendar.Component
+        switch period.unit {
+        case .day: unit = .day
+        case .week: unit = .weekOfMonth
+        case .month: unit = .month
+        case .year: unit = .year
+        @unknown default: return nil
+        }
+        var components = DateComponents()
+        components.setValue(period.value * count, for: unit)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = AppLanguage.currentLocale
+        let formatter = DateComponentsFormatter()
+        formatter.calendar = calendar
+        formatter.unitsStyle = .full
+        return formatter.string(from: components)
     }
 
     func purchase(_ package: StorePackage) async throws -> Bool {
@@ -100,8 +123,10 @@ final class StoreService: StoreServiceProtocol {
             await refreshEntitlements()
             await transaction.finish()   // içeriği teslim ettiğimizi StoreKit'e bildiriyoruz
             return true
-        case .userCancelled, .pending:
+        case .userCancelled:
             return false
+        case .pending:
+            throw StoreError.purchasePending
         @unknown default:
             return false
         }

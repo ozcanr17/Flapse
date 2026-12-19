@@ -1,0 +1,15 @@
+[
+  {"id":"self","board":"portraits","row":0},
+  {"id":"person","board":"portraits","row":1},
+  {"id":"child","board":"family","row":0},
+  {"id":"plant","board":"scenes","row":0},
+  {"id":"hair_beard","board":"portraits","row":2},
+  {"id":"pet","board":"pets","row":0},
+  {"id":"fitness","board":"body","row":0},
+  {"id":"pregnancy","board":"body","row":1},
+  {"id":"baby","board":"family","row":1},
+  {"id":"outfit","board":"body","row":2},
+  {"id":"interior_decor","board":"scenes","row":1},
+  {"id":"capture_together","board":"family","row":2},
+  {"id":"other","board":"scenes","row":2}
+]

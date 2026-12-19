@@ -1,31 +1,67 @@
 import Vision
-import UIKit
+import CoreGraphics
+import ImageIO
 import simd
 
 /// Bir karedeki hizalama çıpası: öznenin normalize (0…1, origin sol-üst) merkezi,
 /// karakteristik yüksekliği ve dönüş açısı (roll, radyan).
-struct FrameAnchor: Equatable {
+struct FrameAnchor: Equatable, Sendable {
     let center: CGPoint
     let height: CGFloat
     let roll: CGFloat
     let confidence: Float
+    let extent: CGRect?
 
-    init(center: CGPoint, height: CGFloat, roll: CGFloat, confidence: Float = 1) {
+    init(center: CGPoint, height: CGFloat, roll: CGFloat, confidence: Float = 1, extent: CGRect? = nil) {
         self.center = center
         self.height = height
         self.roll = roll
         self.confidence = confidence
+        self.extent = extent
     }
 }
 
 enum AlignmentSubject: String, Equatable {
     case auto
+    case face
+    case baby
+    case child
     case group
     case body
     case belly
     case animal
     case foreground
     case scene
+
+    init(category: ProjectCategory) {
+        switch category {
+        case .coupleMode: self = .group
+        case .fitness, .outfit: self = .body
+        case .pregnancy: self = .belly
+        case .pet: self = .animal
+        case .plant: self = .foreground
+        case .interiorDecor: self = .scene
+        case .baby: self = .baby
+        case .child: self = .child
+        case .selfPortrait, .person, .hairAndBeard: self = .face
+        case .video, .other: self = .auto
+        }
+    }
+
+    /// For these projects the measured size (body or plant growth) is part of
+    /// the story. Scene registration may correct camera zoom; a changing
+    /// subject box must not itself drive zoom.
+    var preservesSubjectScale: Bool {
+        self == .body || self == .belly || self == .foreground || self == .group
+    }
+
+    var usesSceneRegistration: Bool {
+        self == .scene || self == .foreground || self == .auto
+    }
+
+    var usesFaceTrack: Bool {
+        self == .face || self == .baby || self == .child
+    }
 }
 
 enum FrameAligner {
@@ -57,16 +93,18 @@ enum FrameAligner {
 
     static func coupleMirrorFlags(for frames: [Data]) -> [Bool] {
         let pairs = frames.map(coupleFacePair)
-        guard let reference = pairs.compactMap({ $0 }).first else {
-            return Array(repeating: false, count: frames.count)
-        }
-        return pairs.map { pair in
-            guard let pair,
+        let reference = pairs.compactMap { $0 }.first
+        let firstImage = frames.first.flatMap(decodedCGImage)
+        return pairs.enumerated().map { index, pair in
+            guard let reference, let pair,
                   let leftToLeft = featureDistance(reference.left, pair.left),
                   let rightToRight = featureDistance(reference.right, pair.right),
                   let leftToRight = featureDistance(reference.left, pair.right),
                   let rightToLeft = featureDistance(reference.right, pair.left)
-            else { return false }
+            else {
+                guard index > 0, let firstImage, let target = decodedCGImage(frames[index]) else { return false }
+                return SceneSimilarityMatcher(reference: firstImage, target: target)?.confirmsMirror() ?? false
+            }
             return shouldMirror(
                 sameDistance: leftToLeft + rightToRight,
                 mirroredDistance: leftToRight + rightToLeft
@@ -158,115 +196,126 @@ enum FrameAligner {
         }
     }
 
-    static func anchor(in imageData: Data, subject: AlignmentSubject = .auto) -> FrameAnchor? {
+    static func anchor(
+        in imageData: Data,
+        subject: AlignmentSubject = .auto,
+        cancelled: () -> Bool = { Task.isCancelled }
+    ) -> FrameAnchor? {
         // Vision does not gain useful alignment precision from a 12–48 MP source.
         // Decode a transformed thumbnail so large projects do not briefly retain a
         // full-resolution bitmap for every face/body/mask analysis.
-        guard let image = ImageDownsampler.image(from: imageData, maxPixelSize: 1280),
-              let cgImage = image.cgImage else { return nil }
+        guard !cancelled(), let cgImage = decodedCGImage(imageData) else { return nil }
+        let imageSize = CGSize(width: cgImage.width, height: cgImage.height)
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:])
 
         switch subject {
         case .group, .scene:
             return nil
+        case .face:
+            return faceBasedAnchor(handler: handler, imageSize: imageSize)
+        case .baby, .child:
+            let matches = faceCandidates(in: cgImage, subject: subject, cancelled: cancelled).filter(\.isCategoryMatch)
+            return matches.count == 1 ? matches.first?.anchor : nil
         case .auto:
-            return faceBasedAnchor(handler: handler)
+            return faceBasedAnchor(handler: handler, imageSize: imageSize)
                 ?? foregroundAnchor(handler: handler)
                 ?? saliencyAnchor(handler: handler)
         case .body, .belly:
             return bodyAnchor(handler: handler, mode: subject)
-                ?? faceBasedAnchor(handler: handler)
-                ?? foregroundAnchor(handler: handler)
-                ?? saliencyAnchor(handler: handler)
         case .animal:
-            // Do not mix a head landmark anchor with a whole-foreground box. Those
-            // represent different physical scales and caused visible zoom jumps
-            // whenever Vision missed the animal pose for a single frame.
-            return animalAnchor(handler: handler, imageSize: image.size)
+            return PetFaceLandmarks.detect(in: cgImage, cancelled: cancelled).map(petAnchor)
         case .foreground:
             return foregroundAnchor(handler: handler)
                 ?? saliencyAnchor(handler: handler)
         }
     }
 
-    /// Vision tespitleri tek karede küçük oynamalar yapabildiği için üç karelik
-    /// hareketli medyan uygular. Eksik tespitleri uydurmaz; o kareler sahne kaydı
-    /// fallback'ine bırakılır.
-    static func stabilized(_ anchors: [FrameAnchor?]) -> [FrameAnchor?] {
-        guard anchors.count > 1 else { return anchors }
-        return anchors.indices.map { index in
-            guard anchors[index] != nil else { return nil }
-            let lower = max(anchors.startIndex, index - 1)
-            let upper = min(anchors.index(before: anchors.endIndex), index + 1)
-            let window = anchors[lower...upper].compactMap { $0 }
-            guard window.count > 1 else { return anchors[index] }
-            return FrameAnchor(
-                center: CGPoint(
-                    x: median(window.map(\.center.x)),
-                    y: median(window.map(\.center.y))
-                ),
-                height: median(window.map(\.height)),
-                roll: median(window.map(\.roll)),
-                confidence: window.map(\.confidence).max() ?? 0
-            )
-        }
+    static func petAnchor(_ face: PetFaceLandmarks.Face) -> FrameAnchor {
+        let head = extent(of: face.points.values.map(\.location), padding: face.height * 0.19)
+        return FrameAnchor(center: face.nose, height: face.height, roll: face.roll ?? 0,
+                           confidence: face.confidence, extent: head)
     }
 
-    static func bestReference(in anchors: [FrameAnchor?]) -> FrameAnchor? {
-        anchors.compactMap { $0 }.max { lhs, rhs in lhs.confidence < rhs.confidence }
+    /// A two-face midpoint follows the pair, rather than snapping to whichever
+    /// person is closer. The caller accounts for any identity-based mirroring.
+    static func pairAnchor(in data: Data, mirrored: Bool) -> FrameAnchor? {
+        guard let image = decodedCGImage(data) else { return nil }
+        let request = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        guard let faces = request.results?.filter({ $0.confidence >= 0.5 }), faces.count == 2 else { return nil }
+        let left = faces[0].boundingBox
+        let right = faces[1].boundingBox
+        let x = (left.midX + right.midX) * 0.5
+        let y = 1 - (left.midY + right.midY) * 0.5
+        let union = left.union(right)
+        let frame = CGRect(x: mirrored ? 1 - union.maxX : union.minX, y: 1 - union.maxY,
+                           width: union.width, height: union.height)
+        return FrameAnchor(center: CGPoint(x: mirrored ? 1 - x : x, y: y),
+                           height: max(left.height, right.height), roll: 0,
+                           confidence: min(faces[0].confidence, faces[1].confidence), extent: frame)
     }
 
-    /// Recovers short animal-pose detection gaps from the geometric relationship
-    /// between adjacent photos. The propagated value remains a *head* anchor, so a
-    /// missed Vision pose cannot switch the renderer to whole-body scale.
-    static func recoveredAnimalAnchors(
+    /// Fill only a gap next to a directly observed landmark. Never use an
+    /// estimated position as the template for the next estimate.
+    static func recoveredSubjectAnchors(
         _ anchors: [FrameAnchor?],
         frames: [Data],
-        maximumGap: Int = 2
+        cancelled: () -> Bool = { Task.isCancelled }
     ) -> [FrameAnchor?] {
         guard anchors.count == frames.count, anchors.count > 1 else { return anchors }
-        let allowedGap = max(maximumGap, 0)
-        guard allowedGap > 0 else { return anchors }
         var result = anchors
-        var gap = 0
-
-        for index in 1..<result.count {
-            if anchors[index] != nil {
-                gap = 0
-                continue
+        for index in anchors.indices where anchors[index] == nil {
+            if cancelled() { return result }
+            let left = index > 0 ? anchors[index - 1].map { recoverLocalAnchor($0, from: frames[index - 1], in: frames[index]) } : nil
+            if cancelled() { return result }
+            let right = index + 1 < anchors.count
+                ? anchors[index + 1].map { recoverLocalAnchor($0, from: frames[index + 1], in: frames[index]) } : nil
+            switch (left ?? .missing, right ?? .missing) {
+            case let (.match(a, scoreA), .match(b, scoreB)):
+                guard normalizedDistance(a.center, b.center) <= 0.043,
+                      (0.76...1.31).contains(a.height / max(b.height, 0.001)) else { continue }
+                let mix = CGFloat(scoreA / (scoreA + scoreB))
+                let better = scoreA >= scoreB ? a : b
+                result[index] = FrameAnchor(
+                    center: CGPoint(x: a.center.x * mix + b.center.x * (1 - mix),
+                                    y: a.center.y * mix + b.center.y * (1 - mix)),
+                    height: better.height, roll: better.roll, confidence: better.confidence, extent: better.extent
+                )
+            case let (.match(anchor, score), .missing), let (.missing, .match(anchor, score)):
+                // One-sided recovery requires stronger evidence; this also
+                // covers missing leading/trailing frames without extrapolation.
+                if score >= 0.956 { result[index] = anchor }
+            case (.ambiguous, _), (_, .ambiguous), (.missing, .missing):
+                break
             }
-            gap += 1
-            guard gap <= allowedGap,
-                  let previous = result[index - 1],
-                  let transform = sceneTransform(
-                      targetData: frames[index],
-                      referenceData: frames[index - 1]
-                  )
-            else { continue }
-            result[index] = propagatedAnchor(previous, targetToReference: transform)
-        }
-
-        // Also recover up to `maximumGap` leading misses from the first reliable
-        // detection so projects do not jump into alignment after frame one.
-        gap = 0
-        guard result.count >= 2 else { return result }
-        for index in stride(from: result.count - 2, through: 0, by: -1) {
-            if anchors[index] != nil {
-                gap = 0
-                continue
-            }
-            gap += 1
-            guard gap <= allowedGap,
-                  result[index] == nil,
-                  let next = result[index + 1],
-                  let transform = sceneTransform(
-                      targetData: frames[index],
-                      referenceData: frames[index + 1]
-                  )
-            else { continue }
-            result[index] = propagatedAnchor(next, targetToReference: transform)
         }
         return result
+    }
+
+    private enum RecoveredLandmark {
+        case missing
+        case ambiguous
+        case match(FrameAnchor, Double)
+    }
+
+    private static func recoverLocalAnchor(_ anchor: FrameAnchor, from referenceData: Data, in targetData: Data) -> RecoveredLandmark {
+        if referenceData == targetData { return .match(anchor, 1) }
+        return autoreleasepool {
+            guard let reference = decodedCGImage(referenceData), let target = decodedCGImage(targetData) else { return .missing }
+            let aspect = CGFloat(reference.width) / CGFloat(reference.height)
+            let targetAspect = CGFloat(target.width) / CGFloat(target.height)
+            guard abs(aspect / targetAspect - 1) < 0.015,
+                  let matcher = SceneSimilarityMatcher(reference: reference, target: target) else { return .missing }
+            let working = registrationCanvas(for: CGSize(width: reference.width, height: reference.height))
+            let scene = sceneTransform(targetData: targetData, referenceData: referenceData, working: working)
+            switch matcher.matchLandmark(center: anchor.center, radius: min(max(anchor.height * 0.38, 0.08), 0.20), preferred: scene) {
+            case .missing: return .missing
+            case .ambiguous: return .ambiguous
+            case let .match(transform, score):
+                guard let recovered = propagatedAnchor(anchor, targetToReference: transform) else { return .missing }
+                return .match(recovered, score)
+            }
+        }
     }
 
     static func propagatedAnchor(
@@ -278,16 +327,14 @@ enum FrameAligner {
         let inverse = transform.inverted()
         let center = reference.center.applying(inverse)
         let scale = sqrt(abs(determinant))
-        guard center.x.isFinite, center.y.isFinite, scale.isFinite, scale > 0 else { return nil }
+        guard (0...1).contains(center.x), (0...1).contains(center.y), scale.isFinite, scale > 0 else { return nil }
         let rotation = atan2(transform.b, transform.a)
         return FrameAnchor(
-            center: CGPoint(
-                x: min(max(center.x, 0), 1),
-                y: min(max(center.y, 0), 1)
-            ),
+            center: center,
             height: min(max(reference.height / scale, 0.06), 0.60),
             roll: reference.roll - rotation,
-            confidence: reference.confidence * 0.65
+            confidence: reference.confidence * 0.65,
+            extent: reference.extent?.applying(inverse).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         )
     }
 
@@ -323,13 +370,24 @@ enum FrameAligner {
     /// Renderer affine dönüşüm kullandığı için homografinin görüntü merkezindeki
     /// en iyi affine yaklaşımını üretiriz; aşırı/kararsız sonuçları reddedip güvenli
     /// öteleme kaydına geri döneriz.
-    static func sceneTransform(targetData: Data, referenceData: Data) -> CGAffineTransform? {
-        let working = CGSize(width: 480, height: 640)
+    static func registrationCanvas(for size: CGSize) -> CGSize {
+        let scale = 640 / max(size.width, size.height, 1)
+        return CGSize(width: max((size.width * scale).rounded(), 1),
+                      height: max((size.height * scale).rounded(), 1))
+    }
+
+    static func sceneTransform(
+        targetData: Data,
+        referenceData: Data,
+        working: CGSize = CGSize(width: 480, height: 640)
+    ) -> CGAffineTransform? {
+        if targetData == referenceData { return .identity }
         guard
             let target = normalized(targetData, size: working),
             let reference = normalized(referenceData, size: working)
         else { return nil }
 
+        let matcher = SceneSimilarityMatcher(reference: reference, target: target)
         let fallback = translationOffset(target: target, reference: reference, working: working)
             .map { CGAffineTransform(translationX: $0.width, y: -$0.height) }
             .flatMap { isSafeTranslationFallback($0) ? $0 : nil }
@@ -338,7 +396,7 @@ enum FrameAligner {
         do {
             try VNImageRequestHandler(cgImage: reference, options: [:]).perform([request])
         } catch {
-            return fallback
+            return bestSceneTransform(matcher: matcher, preferred: fallback)
         }
 
         if let observation = request.results?.first as? VNImageHomographicAlignmentObservation,
@@ -353,34 +411,56 @@ enum FrameAligner {
                 let disagreement = hypot(transform.tx - fallback.tx, transform.ty - fallback.ty)
                 if disagreement > 0.075 {
                     let homographyMotion = hypot(transform.tx, transform.ty)
-                    return homographyMotion < 0.02 ? fallback : nil
+                    return bestSceneTransform(matcher: matcher, preferred: homographyMotion < 0.02 ? fallback : nil)
                 }
             }
-            return transform
+            return bestSceneTransform(matcher: matcher, preferred: transform)
         }
-        return fallback
+        return bestSceneTransform(matcher: matcher, preferred: fallback)
+    }
+
+    private static func bestSceneTransform(matcher: SceneSimilarityMatcher?, preferred: CGAffineTransform?) -> CGAffineTransform? {
+        guard let matcher else { return nil }
+        let confidence = preferred.map { matcher.score(targetToReference: $0) } ?? -1
+        if confidence >= 0.90 { return preferred }
+        if let estimated = matcher.solve(), matcher.score(targetToReference: estimated) > confidence + 0.04 {
+            return estimated
+        }
+        return confidence >= 0.84 ? preferred : nil
     }
 
     /// Registers short sections against a nearby keyframe instead of forcing every
     /// photo to match the first photo in a potentially long project. When overlap is
     /// lost, a new segment starts at identity; unrelated views are never dragged
     /// across the canvas by a guessed transform.
-    static func sceneTransforms(for frames: [Data], keyframeInterval: Int = 8) -> [CGAffineTransform?] {
+    static func sceneTransforms(for frames: [Data], keyframeInterval: Int = 8,
+                                working: CGSize = CGSize(width: 480, height: 640),
+                                trackPlane: Bool = false,
+                                structuralFallback: AlignmentSubject? = nil,
+                                onProjection: (Int, PlanarSubjectRegistration.Projection) -> Void = { _, _ in },
+                                cancelled: () -> Bool = { Task.isCancelled }, onFrame: (Int) -> Void = { _ in }) -> [CGAffineTransform?] {
         guard !frames.isEmpty else { return [] }
         guard frames.count > 1 else { return [.identity] }
 
         let interval = max(keyframeInterval, 2)
+        let plane = trackPlane ? planarTransforms(for: frames, working: working, cancelled: cancelled) : nil
         var results: [CGAffineTransform?] = [.identity]
+        var segmentStarts = [0]
         var keyframeIndex = 0
         var keyframeToSegment = CGAffineTransform.identity
         var previousToSegment = CGAffineTransform.identity
 
         for index in 1..<frames.count {
-            var candidate: CGAffineTransform?
+            if cancelled() { return results + Array(repeating: nil, count: frames.count - results.count) }
+            onFrame(index)
+            let measuredPlane = plane?[index] ?? nil
+            if let projection = measuredPlane?.projection { onProjection(index, projection) }
+            var candidate = measuredPlane?.affine
 
-            if let toKeyframe = sceneTransform(
+            if candidate == nil, let toKeyframe = sceneTransform(
                 targetData: frames[index],
-                referenceData: frames[keyframeIndex]
+                referenceData: frames[keyframeIndex],
+                working: working
             ) {
                 let chained = toKeyframe.concatenating(keyframeToSegment)
                 if isSafeCumulativeSceneTransform(chained) { candidate = chained }
@@ -390,7 +470,8 @@ enum FrameAligner {
             if candidate == nil,
                let toPrevious = sceneTransform(
                    targetData: frames[index],
-                   referenceData: frames[index - 1]
+                referenceData: frames[index - 1],
+                working: working
                ) {
                 let chained = toPrevious.concatenating(previousToSegment)
                 if isSafeCumulativeSceneTransform(chained) { candidate = chained }
@@ -399,7 +480,8 @@ enum FrameAligner {
             guard let resolved = candidate else {
                 // Treat this as a scene cut. Starting a fresh segment avoids a bad
                 // warp while allowing following photos to align with this new view.
-                results.append(.identity)
+                results.append(nil)
+                segmentStarts.append(index)
                 keyframeIndex = index
                 keyframeToSegment = .identity
                 previousToSegment = .identity
@@ -413,7 +495,122 @@ enum FrameAligner {
                 keyframeToSegment = resolved
             }
         }
+        let strong = results.dropFirst().reduce(0) { $0 + ($1 == nil ? 0 : 1) }
+        if let structuralFallback, !cancelled() {
+            if strong * 2 < frames.count - 1,
+               let plan = structuralTransforms(for: frames, subject: structuralFallback, working: working, cancelled: cancelled) {
+                return plan
+            }
+            // Good local matches don't imply the sequence has a single coordinate
+            // system. Link independently registered neighborhoods by their stable
+            // structural reference, without discarding the accurate local warps.
+            if segmentStarts.count > 1,
+               let links = structuralTransforms(for: segmentStarts.map { frames[$0] }, subject: structuralFallback,
+                                                working: working, cancelled: cancelled) {
+                return joinedSceneSegments(results, starts: segmentStarts, links: links)
+            }
+        }
         return results
+    }
+
+    static func joinedSceneSegments(
+        _ local: [CGAffineTransform?], starts: [Int], links: [CGAffineTransform?]
+    ) -> [CGAffineTransform?] {
+        // A partial set of links cannot define a common reference. When a link or
+        // its composition would exceed the crop budget, keep that sequence local.
+        guard starts.first == 0, starts.count == links.count,
+              links.allSatisfy({ $0 != nil }) else { return local }
+        var result = local
+        for (i, start) in starts.enumerated() {
+            let end = i + 1 < starts.count ? starts[i + 1] : local.count
+            guard start >= 0, start < end, end <= local.count, let link = links[i] else { return local }
+            for index in start..<end {
+                guard let localCorrection = local[index] ?? (index == start ? .identity : nil) else { continue }
+                let combined = localCorrection.concatenating(link)
+                guard isSafeCumulativeSceneTransform(combined) else { return local }
+                result[index] = combined
+            }
+        }
+        return result
+    }
+
+    private static func structuralTransforms(
+        for frames: [Data], subject: AlignmentSubject, working: CGSize, cancelled: () -> Bool
+    ) -> [CGAffineTransform?]? {
+        guard subject == .scene || subject == .foreground else { return nil }
+        var points: [CGPoint?] = []
+        for data in frames {
+            guard !cancelled() else { return nil }
+            let point: CGPoint? = autoreleasepool {
+                guard let image = normalized(data, size: working) else { return nil }
+                return (subject == .scene ? StructuralAlignment.roomCorner(in: image)
+                        : StructuralAlignment.plantAxis(in: image))?.point
+            }
+            points.append(point)
+        }
+        let accepted = points.compactMap { $0 }
+        guard accepted.count >= max(2, (frames.count * 2 + 2) / 3) else { return nil }
+        let x = accepted.map(\.x).sorted()[accepted.count / 2]
+        let y = accepted.map(\.y).sorted()[accepted.count / 2]
+        return points.map { point in
+            guard let point else { return nil }
+            let dx = x - point.x, dy = y - point.y
+            guard abs(dx) <= 0.26, abs(dy) <= 0.20 else { return nil }
+            return CGAffineTransform(translationX: dx, y: dy)
+        }
+    }
+
+    private struct PlaneMatch {
+        let affine: CGAffineTransform
+        var projection: PlanarSubjectRegistration.Projection? = nil
+    }
+
+    private static func planarTransforms(
+        for frames: [Data], working: CGSize, cancelled: () -> Bool
+    ) -> [PlaneMatch?]? {
+        guard frames.count >= 3, !cancelled(),
+              let first = frames.first, let image = normalized(first, size: working) else { return nil }
+        let initial = PlanarSubjectRegistration.candidates(in: image).sorted { $0.area > $1.area }
+        guard let reference = initial.first else { return nil }
+        if initial.count > 1, initial[1].area > reference.area * 0.80,
+           normalizedDistance(initial[1].center, reference.center) > 0.10 { return nil }
+        var candidates: [PlaneMatch?] = [PlaneMatch(affine: .identity)]
+        var outlineVerified: Bool?
+        let needed = max(3, (frames.count * 2 + 2) / 3)
+        var found = 1
+        for data in frames.dropFirst() {
+            if cancelled() { return nil }
+            let transform: PlaneMatch? = autoreleasepool {
+                guard let target = normalized(data, size: working),
+                      let matcher = SceneSimilarityMatcher(reference: image, target: target) else { return nil }
+                let matches = PlanarSubjectRegistration.candidates(in: target).filter {
+                    abs(log($0.aspect / reference.aspect)) < 0.13
+                }.sorted {
+                    normalizedDistance($0.center, reference.center) < normalizedDistance($1.center, reference.center)
+                }
+                var preferred: CGAffineTransform?
+                if let surface = matches.first,
+                   matches.count == 1 || matches[1].area <= surface.area * 0.80
+                    || normalizedDistance(matches[1].center, surface.center) <= 0.10 {
+                    preferred = PlanarSubjectRegistration.estimate(reference: reference, target: surface)
+                }
+                if let estimate = matcher.solvePlane(corners: reference.corners, preferred: preferred),
+                   isSafeSceneTransform(estimate) { return PlaneMatch(affine: estimate) }
+                if outlineVerified == nil {
+                    outlineVerified = StructuralAlignment.planeOutline(in: image, near: reference)
+                        .map { normalizedDistance($0.center, reference.center) < 0.06 } ?? false
+                }
+                guard outlineVerified == true, let outline = StructuralAlignment.planeOutline(in: target, near: reference),
+                      let estimate = PlanarSubjectRegistration.estimate(reference: reference, target: outline, partialOutline: true),
+                      isSafePlaneTransform(estimate) else { return nil }
+                let projection = PlanarSubjectRegistration.projection(reference: reference, target: outline)
+                return PlaneMatch(affine: estimate, projection: projection)
+            }
+            if transform != nil { found += 1 }
+            candidates.append(transform)
+            if found + frames.count - candidates.count < needed { return nil }
+        }
+        return found >= needed ? candidates : nil
     }
 
     /// Normalize sahne dönüşümünü gerçek render tuvaline taşır. Tuval oranı değişse
@@ -492,6 +689,16 @@ enum FrameAligner {
             && abs(transform.ty) <= 0.35
     }
 
+    private static func isSafePlaneTransform(_ transform: CGAffineTransform) -> Bool {
+        let center = CGPoint(x: 0.5, y: 0.5)
+        let determinant = transform.a * transform.d - transform.b * transform.c
+        return determinant > 0
+            && (0.62...1.58).contains(hypot(transform.a, transform.b))
+            && (0.62...1.58).contains(hypot(transform.c, transform.d))
+            && abs(atan2(transform.b, transform.a)) <= 0.53
+            && normalizedDistance(center, center.applying(transform)) <= 0.28
+    }
+
     private static func isSafeTranslationFallback(_ transform: CGAffineTransform) -> Bool {
         abs(transform.tx) <= 0.18 && abs(transform.ty) <= 0.18
     }
@@ -509,118 +716,150 @@ enum FrameAligner {
             && abs(transform.ty) <= 0.42
     }
 
-    private static func faceBasedAnchor(handler: VNImageRequestHandler) -> FrameAnchor? {
+    private static func faceBasedAnchor(handler: VNImageRequestHandler, imageSize: CGSize) -> FrameAnchor? {
         let request = VNDetectFaceLandmarksRequest()
         try? handler.perform([request])
         guard let faces = request.results, !faces.isEmpty else { return nil }
 
-        if faces.count == 1 { return faceAnchor(faces[0]) }
-        let prominent = faces.max { lhs, rhs in
-            lhs.boundingBox.width * lhs.boundingBox.height < rhs.boundingBox.width * rhs.boundingBox.height
-        }
-        return prominent.map(faceAnchor)
+        let ranked = faces.sorted { $0.boundingBox.width * $0.boundingBox.height > $1.boundingBox.width * $1.boundingBox.height }
+        guard let first = ranked.first else { return nil }
+        if ranked.count > 1,
+           first.boundingBox.width * first.boundingBox.height
+            < 1.6 * ranked[1].boundingBox.width * ranked[1].boundingBox.height { return nil }
+        return faceAnchor(first, aspect: imageSize.width / max(imageSize.height, 1))
     }
 
-    /// iOS 17 Vision hayvan pozu; kedi ve köpeklerde göz/burun/ kulak noktalarını
-    /// doğrudan verir. Öncelik iki gözün ortasıdır. En az iki baş noktası
-    /// bulunmadığında semantik ölçeği değiştirmek yerine sahne kaydı fallback'ine
-    /// geçilir; böylece tek karelik Vision kaçırmaları zoom sıçraması yaratmaz.
-    private static func animalAnchor(handler: VNImageRequestHandler, imageSize: CGSize) -> FrameAnchor? {
-        let poseRequest = VNDetectAnimalBodyPoseRequest()
-        let animalRequest = VNRecognizeAnimalsRequest()
-        try? handler.perform([poseRequest, animalRequest])
+    private struct FaceCandidate {
+        let anchor: FrameAnchor
+        let isCategoryMatch: Bool
+        let print: VNFeaturePrintObservation?
+    }
 
-        let animal = animalRequest.results?.max {
-            $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height
+    /// Establish the story's subject once per export; never score the largest face as the target.
+    /// Descriptors are used in memory to disambiguate the crop, not persisted as identities.
+    static func faceTrack(
+        for photos: [Data], subject: AlignmentSubject, cancelled: () -> Bool,
+        onScan: (Int) -> Void = { _ in }
+    ) -> [FrameAnchor?] {
+        let candidates: [[FaceCandidate]] = photos.enumerated().map { index, data in
+            guard !cancelled() else { return [] }
+            onScan(index)
+            return autoreleasepool {
+                decodedCGImage(data).map { faceCandidates(in: $0, subject: subject, cancelled: cancelled) } ?? []
+            }
         }
-        let bodyBox = animal?.boundingBox
+        guard !cancelled() else { return Array(repeating: nil, count: photos.count) }
+        let selections = faceSelections(
+            evidence: candidates.map { $0.map(\.isCategoryMatch) }, subject: subject, cancelled: cancelled
+        ) { first, second in
+            guard let a = candidates[first.frame][first.index].print,
+                  let b = candidates[second.frame][second.index].print else { return nil }
+            return featureDistance(a, b)
+        }
+        return zip(candidates, selections).map { faces, index in index.map { faces[$0].anchor } }
+    }
 
-        if let pose = poseRequest.results?.first {
-            func point(_ joint: VNAnimalBodyPoseObservation.JointName) -> VNRecognizedPoint? {
-                guard let value = try? pose.recognizedPoint(joint), value.confidence >= 0.2 else { return nil }
-                return value
-            }
-            func normalized(_ point: VNRecognizedPoint) -> CGPoint {
-                CGPoint(x: point.location.x, y: 1 - point.location.y)
-            }
+    struct FaceLocation: Equatable {
+        let frame: Int
+        let index: Int
+    }
 
-            let leftEye = point(.leftEye)
-            let rightEye = point(.rightEye)
-            let nose = point(.nose)
-            let leftEar = point(.leftEarTop)
-            let rightEar = point(.rightEarTop)
-            let headPoints = [leftEye, rightEye, nose, leftEar, rightEar].compactMap { $0 }
+    /// Kept separate from Vision so ambiguous matches and detector dropouts can be tested deterministically.
+    static func faceSelections(
+        evidence: [[Bool]], subject: AlignmentSubject, cancelled: () -> Bool = { false },
+        distance: (FaceLocation, FaceLocation) -> Float?
+    ) -> [Int?] {
+        let ageSpecific = subject == .baby || subject == .child
+        if !ageSpecific, evidence.allSatisfy({ $0.count <= 1 }) {
+            // Preserve the single-person portrait path, including across large changes in appearance.
+            return evidence.map { $0.isEmpty ? nil : 0 }
+        }
+        let seeds = evidence.enumerated().compactMap { frame, faces -> FaceLocation? in
+            let indices = ageSpecific ? faces.indices.filter { faces[$0] } : Array(faces.indices)
+            guard indices.count == 1, let index = indices.first else { return nil }
+            return FaceLocation(frame: frame, index: index)
+        }
+        let unresolved = [Int?](repeating: nil, count: evidence.count)
+        guard !seeds.isEmpty else { return unresolved }
+        // A bounded, evenly spaced sample keeps the comparison budget linear on large projects.
+        let sample = seeds.count <= 16 ? seeds : (0..<16).map { seeds[$0 * (seeds.count - 1) / 15] }
+        let sameAppearance: Float = ageSpecific ? 0.74 : 0.56
+        let ranked = sample.map { seed in
+            (seed, sample.filter { $0 == seed || (distance(seed, $0) ?? .infinity) <= sameAppearance })
+        }.sorted { $0.1.count > $1.1.count }
+        guard let (reference, supporting) = ranked.first, !cancelled() else { return unresolved }
+        // Two differently appearing plausible subjects with equal support have no safe automatic tie-break.
+        if ranked.contains(where: { seed, others in
+            others.count == supporting.count && !supporting.contains(seed)
+        }) { return unresolved }
+        let gallery = [reference] + supporting.filter { $0 != reference }.prefix(5)
+        return evidence.enumerated().map { frame, faces in
+            guard !cancelled() else { return nil }
+            if let seeded = gallery.first(where: { $0.frame == frame }) { return seeded.index }
+            let semanticCount = faces.filter { $0 }.count
+            let rankedFaces = faces.indices.compactMap { index -> (Int, Float)? in
+                let location = FaceLocation(frame: frame, index: index)
+                guard let minimum = gallery.compactMap({ distance($0, location) }).min() else { return nil }
+                return (index, minimum)
+            }.sorted { $0.1 < $1.1 }
+            guard let (index, score) = rankedFaces.first else { return nil }
+            if ageSpecific, semanticCount > 0, !faces[index] { return nil }
+            // A strong age label helps the same subject through pose/lighting change.
+            // It cannot override a closer different face or a very weak appearance match.
+            let confirmed = ageSpecific && faces[index] && semanticCount == 1
+            guard score <= (confirmed ? 0.80 : 0.48) else { return nil }
+            if rankedFaces.count > 1, rankedFaces[1].1 - score < (confirmed ? 0.055 : 0.085) { return nil }
+            return index
+        }
+    }
 
-            if headPoints.count >= 2 {
-                let normalizedPoints = headPoints.map(normalized)
-                let center: CGPoint
-                let roll: CGFloat
-                if let leftEye, let rightEye {
-                    let left = normalized(leftEye)
-                    let right = normalized(rightEye)
-                    center = CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
-                    // Vision points are normalized independently on each axis.
-                    // Compensate for the image aspect ratio before calculating roll.
-                    roll = atan2(
-                        (right.y - left.y) * imageSize.height,
-                        (right.x - left.x) * imageSize.width
-                    )
-                } else {
-                    center = CGPoint(
-                        x: normalizedPoints.map(\.x).reduce(0, +) / CGFloat(normalizedPoints.count),
-                        y: normalizedPoints.map(\.y).reduce(0, +) / CGFloat(normalizedPoints.count)
-                    )
-                    if let leftEar, let rightEar {
-                        let left = normalized(leftEar)
-                        let right = normalized(rightEar)
-                        roll = atan2(
-                            (right.y - left.y) * imageSize.height,
-                            (right.x - left.x) * imageSize.width
-                        )
-                    } else {
-                        roll = 0
-                    }
+    private static func faceCandidates(
+        in image: CGImage, subject: AlignmentSubject, cancelled: () -> Bool
+    ) -> [FaceCandidate] {
+        let request = VNDetectFaceLandmarksRequest()
+        try? VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
+        let aspect = CGFloat(image.width) / CGFloat(max(image.height, 1))
+        return (request.results ?? []).filter { $0.confidence >= 0.5 }.map { face in
+            autoreleasepool {
+                let anchor = faceAnchor(face, aspect: aspect)
+                guard !cancelled(), let crop = faceCrop(image, box: face.boundingBox, padding: 0.1) else {
+                    return FaceCandidate(anchor: anchor, isCategoryMatch: false, print: nil)
                 }
-                let confidence = headPoints.map(\.confidence).reduce(0, +) / Float(headPoints.count)
-                return FrameAnchor(
-                    center: center,
-                    height: animalHeadHeight(
-                        points: normalizedPoints,
-                        imageSize: imageSize,
-                        bodyBox: bodyBox
-                    ),
-                    roll: roll,
-                    confidence: confidence
-                )
+                let printRequest = VNGenerateImageFeaturePrintRequest()
+                printRequest.revision = VNGenerateImageFeaturePrintRequestRevision2
+                try? VNImageRequestHandler(cgImage: crop, orientation: .up).perform([printRequest])
+                // A tight face crop can look adult to image classification even
+                // when the wider head and shoulders clearly describe a child.
+                // Use context only for the age cue; appearance matching still
+                // uses the tight crop, and other people's faces are not evidence.
+                let tightMatch = childCategoryMatch(crop, subject: subject)
+                let contextMatches = !tightMatch && subject == .child && request.results?.count == 1
+                    && faceCrop(image, box: face.boundingBox, padding: 0.65)
+                        .map { childCategoryMatch($0, subject: subject) } == true
+                return FaceCandidate(anchor: anchor, isCategoryMatch: tightMatch || contextMatches,
+                                     print: printRequest.results?.first as? VNFeaturePrintObservation)
             }
         }
-        return nil
     }
 
-    /// Converts eye/ear/nose spread to one consistent head-height unit. The animal
-    /// detection box is used only as a broad plausibility bound, never as a full-body
-    /// replacement for a head measurement.
-    static func animalHeadHeight(
-        points: [CGPoint],
-        imageSize: CGSize,
-        bodyBox: CGRect?
-    ) -> CGFloat {
-        guard points.count >= 2 else { return max((bodyBox?.height ?? 0.30) * 0.30, 0.08) }
-        let xs = points.map(\.x)
-        let ys = points.map(\.y)
-        let horizontalAsHeight = ((xs.max() ?? 0) - (xs.min() ?? 0))
-            * max(imageSize.width, 1) / max(imageSize.height, 1)
-        let vertical = (ys.max() ?? 0) - (ys.min() ?? 0)
-        var estimate = max(horizontalAsHeight * 0.95, vertical * 1.30, 0.06)
-        if let bodyBox {
-            estimate = min(max(estimate, bodyBox.height * 0.18), bodyBox.height * 0.55)
-        }
-        return min(max(estimate, 0.06), 0.60)
+    private static func childCategoryMatch(_ crop: CGImage, subject: AlignmentSubject) -> Bool {
+        guard subject == .baby || subject == .child else { return false }
+        let request = VNClassifyImageRequest()
+        try? VNImageRequestHandler(cgImage: crop, orientation: .up).perform([request])
+        let scores = request.results ?? []
+        let babyLabels: Set<String> = ["baby", "infant", "newborn", "toddler"]
+        let positive = subject == .baby ? babyLabels : babyLabels.union(["child", "boy", "girl", "kid"])
+        let opposing: Set<String> = ["adult", "woman", "man"]
+        let score = scores.filter { positive.contains($0.identifier) }.map(\.confidence).max() ?? 0
+        let adult = scores.filter { opposing.contains($0.identifier) }.map(\.confidence).max() ?? 0
+        if subject == .baby { return score >= 0.26 && score > adult * 1.25 }
+        // Vision can describe an older child as both "child" and "adult".
+        // Treat the age label as weak evidence for the series, not a hard age estimate.
+        return score >= 0.22 && score > adult * 0.35
     }
 
     private static func coupleFacePair(_ imageData: Data) -> CoupleFacePair? {
-        guard let image = ImageDownsampler.image(from: imageData, maxPixelSize: 1280),
-              let cgImage = image.cgImage else { return nil }
+        guard let cgImage = decodedCGImage(imageData) else { return nil }
         let request = VNDetectFaceRectanglesRequest()
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:])
         try? handler.perform([request])
@@ -640,7 +879,7 @@ enum FrameAligner {
         return CoupleFacePair(left: left, right: right)
     }
 
-    private static func faceCrop(_ image: CGImage, box: CGRect) -> CGImage? {
+    private static func faceCrop(_ image: CGImage, box: CGRect, padding: CGFloat = 0.35) -> CGImage? {
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)
         var rect = CGRect(
@@ -649,7 +888,7 @@ enum FrameAligner {
             width: box.width * width,
             height: box.height * height
         )
-        rect = rect.insetBy(dx: -rect.width * 0.35, dy: -rect.height * 0.35)
+        rect = rect.insetBy(dx: -rect.width * padding, dy: -rect.height * padding)
         rect = rect.intersection(CGRect(x: 0, y: 0, width: width, height: height))
         guard rect.width >= 32, rect.height >= 32 else { return nil }
         return image.cropping(to: rect.integral)
@@ -670,13 +909,13 @@ enum FrameAligner {
         return distance
     }
 
-    /// Gövde/karın çıpası: insan pozu kilit noktalarından (omuz, kalça, boyun, kök)
-    /// gövdeyi bulur. Fitness → gövde ortası; hamilelik → karın (kalçadan omuza doğru
-    /// %30). Ölçek referansı gövde boyu olduğundan karın büyürken bile çerçevede kalır.
+    /// Torso/outfit or belly framing. The renderer follows the measured
+    /// position without making the body the same size in every photograph.
     private static func bodyAnchor(handler: VNImageRequestHandler, mode: AlignmentSubject) -> FrameAnchor? {
         let request = VNDetectHumanBodyPoseRequest()
         try? handler.perform([request])
-        guard let observation = request.results?.first else { return nil }
+        guard let poses = request.results?.filter({ $0.confidence >= 0.35 }),
+              poses.count == 1, let observation = poses.first else { return nil }
 
         func point(_ joint: VNHumanBodyPoseObservation.JointName) -> CGPoint? {
             guard let recognized = try? observation.recognizedPoint(joint), recognized.confidence > 0.2 else { return nil }
@@ -694,12 +933,6 @@ enum FrameAligner {
         else { return nil }
 
         let torsoHeight = max(hypot(bottom.x - top.x, bottom.y - top.y), 0.05)
-        let roll: CGFloat = {
-            if let leftShoulder, let rightShoulder {
-                return atan2(rightShoulder.y - leftShoulder.y, rightShoulder.x - leftShoulder.x)
-            }
-            return 0
-        }()
 
         let center: CGPoint
         switch mode {
@@ -708,7 +941,22 @@ enum FrameAligner {
         default:
             center = CGPoint(x: (top.x + bottom.x) / 2, y: (top.y + bottom.y) / 2)
         }
-        return FrameAnchor(center: center, height: torsoHeight, roll: roll, confidence: observation.confidence)
+        let visible = [top, bottom] + [
+            point(.nose), point(.leftShoulder), point(.rightShoulder),
+            point(.leftHip), point(.rightHip), point(.leftWrist), point(.rightWrist),
+            point(.leftKnee), point(.rightKnee), point(.leftAnkle), point(.rightAnkle)
+        ].compactMap { $0 }
+        return FrameAnchor(center: center, height: torsoHeight, roll: 0, confidence: observation.confidence,
+                           extent: extent(of: visible, padding: min(max(torsoHeight * 0.21, 0.045), 0.09)))
+    }
+
+    private static func extent(of points: [CGPoint], padding: CGFloat) -> CGRect? {
+        guard let first = points.first else { return nil }
+        let bounds = points.dropFirst().reduce(CGRect(origin: first, size: .zero)) {
+            $0.union(CGRect(origin: $1, size: .zero))
+        }
+        let result = bounds.insetBy(dx: -padding, dy: -padding).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+        return result.isNull || result.isEmpty ? nil : result
     }
 
     /// Bitki ve genel nesnelerde arka plandan ayrılabilen tüm ön plan örneklerinin
@@ -775,16 +1023,17 @@ enum FrameAligner {
         )
     }
 
-    private static func faceAnchor(_ face: VNFaceObservation) -> FrameAnchor {
+    private static func faceAnchor(_ face: VNFaceObservation, aspect: CGFloat) -> FrameAnchor {
         let box = face.boundingBox
         if
             let left = eyeCenter(face.landmarks?.leftEye, box: box),
             let right = eyeCenter(face.landmarks?.rightEye, box: box)
         {
+            let eyes = [left, right].sorted { $0.x < $1.x }
             return FrameAnchor(
                 center: CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2),
                 height: box.height,
-                roll: atan2(right.y - left.y, right.x - left.x),
+                roll: atan2(eyes[1].y - eyes[0].y, (eyes[1].x - eyes[0].x) * aspect),
                 confidence: face.confidence
             )
         }
@@ -794,15 +1043,6 @@ enum FrameAligner {
             roll: CGFloat(truncating: face.roll ?? 0),
             confidence: face.confidence
         )
-    }
-
-    private static func median(_ values: [CGFloat]) -> CGFloat {
-        let sorted = values.sorted()
-        guard !sorted.isEmpty else { return 0 }
-        let middle = sorted.count / 2
-        return sorted.count.isMultiple(of: 2)
-            ? (sorted[middle - 1] + sorted[middle]) / 2
-            : sorted[middle]
     }
 
     private static func midpoint(_ a: CGPoint?, _ b: CGPoint?) -> CGPoint? {
@@ -815,17 +1055,18 @@ enum FrameAligner {
     }
 
     private static func normalized(_ data: Data, size: CGSize) -> CGImage? {
-        guard let image = ImageDownsampler.image(from: data, maxPixelSize: 1280) else { return nil }
-        let scale = max(size.width / max(image.size.width, 1), size.height / max(image.size.height, 1))
-        let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        guard let image = decodedCGImage(data),
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let imageSize = CGSize(width: image.width, height: image.height)
+        let scale = max(size.width / imageSize.width, size.height / imageSize.height)
+        let drawSize = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
         let origin = CGPoint(x: (size.width - drawSize.width) / 2, y: (size.height - drawSize.height) / 2)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let rendered = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: origin, size: drawSize))
-        }
-        return rendered.cgImage
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(origin: origin, size: drawSize))
+        return context.makeImage()
     }
 
     private static func eyeCenter(_ region: VNFaceLandmarkRegion2D?, box: CGRect) -> CGPoint? {
@@ -840,42 +1081,48 @@ enum FrameAligner {
     // MARK: - Manual semantic region tracking
 
     private static func decodedCGImage(_ data: Data) -> CGImage? {
-        ImageDownsampler.image(from: data, maxPixelSize: 1280)?.cgImage
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1280
+        ] as CFDictionary)
     }
 
     private static func manualLandmarks(
         in image: CGImage,
         preferred: ManualLandmark? = nil
     ) -> LandmarkSet {
-        let animal = VNDetectAnimalBodyPoseRequest()
         let human = VNDetectHumanBodyPoseRequest()
         let face = VNDetectFaceLandmarksRequest()
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
         switch preferred {
         case .animalNose, .animalLeftEye, .animalRightEye, .animalLeftEar, .animalRightEar:
-            try? handler.perform([animal])
+            break
         case .human:
             try? handler.perform([human])
         case .faceNose, .faceLeftEye, .faceRightEye, .faceCenter:
             try? handler.perform([face])
         case nil:
-            try? handler.perform([animal, human, face])
+            try? handler.perform([human])
+            try? handler.perform([face])
         }
 
         var result = LandmarkSet()
 
-        if let observation = animal.results?.max(by: { $0.confidence < $1.confidence }) {
-            let animalJoints: [(ManualLandmark, VNAnimalBodyPoseObservation.JointName)] = [
+        let animalJoints: [(ManualLandmark, PetFaceLandmarks.Joint)] = [
                 (.animalNose, .nose),
                 (.animalLeftEye, .leftEye),
                 (.animalRightEye, .rightEye),
-                (.animalLeftEar, .leftEarTop),
-                (.animalRightEar, .rightEarTop)
-            ]
+                (.animalLeftEar, .leftEar),
+                (.animalRightEar, .rightEar)
+        ]
+        if (preferred == nil || animalJoints.contains(where: { $0.0 == preferred })),
+           let anatomy = PetFaceLandmarks.detect(in: image) {
             for (landmark, joint) in animalJoints {
-                if let point = try? observation.recognizedPoint(joint), point.confidence >= 0.2 {
-                    result.points[landmark] = CGPoint(x: point.location.x, y: 1 - point.location.y)
-                }
+                result.points[landmark] = anatomy.points[joint]?.location
             }
         }
 
@@ -1068,17 +1315,4 @@ enum FrameAligner {
         return CGFloat(difference) / CGFloat(side * side * 2 * 255)
     }
 
-    private static func cgOrientation(from orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
-        switch orientation {
-        case .up:            .up
-        case .upMirrored:    .upMirrored
-        case .down:          .down
-        case .downMirrored:  .downMirrored
-        case .left:          .left
-        case .leftMirrored:  .leftMirrored
-        case .right:         .right
-        case .rightMirrored: .rightMirrored
-        @unknown default:    .up
-        }
-    }
 }

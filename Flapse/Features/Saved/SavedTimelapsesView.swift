@@ -174,19 +174,30 @@ struct SavedPlayerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @State private var player: AVPlayer
+    private let isFileAvailable: Bool
 
     init(item: SavedTimelapse) {
         self.item = item
-        _player = State(initialValue: AVPlayer(url: item.fileURL))
+        let url = item.fileURL
+        isFileAvailable = FileManager.default.fileExists(atPath: url.path)
+        _player = State(initialValue: isFileAvailable ? AVPlayer(url: url) : AVPlayer())
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 theme.canvas.ignoresSafeArea()
-                InlineVideoPlayer(player: player)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-                    .padding(20)
+                if isFileAvailable {
+                    InlineVideoPlayer(player: player)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+                        .padding(20)
+                } else {
+                    ContentUnavailableView(
+                        "Video bu cihazda bulunamadı",
+                        systemImage: "film",
+                        description: Text("Kaydedilen timelapse dosyaları oluşturuldukları cihazda saklanır.")
+                    )
+                }
             }
             .navigationTitle(item.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -195,12 +206,14 @@ struct SavedPlayerSheet: View {
                     Button("Kapat") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: item.fileURL) {
-                        Image(systemName: "square.and.arrow.up")
+                    if isFileAvailable {
+                        ShareLink(item: item.fileURL) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
                     }
                 }
             }
-            .onAppear { player.play() }
+            .onAppear { if isFileAvailable { player.play() } }
             .onDisappear { player.pause() }
         }
     }

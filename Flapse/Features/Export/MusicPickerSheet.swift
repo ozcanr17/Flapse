@@ -46,6 +46,16 @@ struct MusicPickerSheet: View {
                     }
                 }
 
+                Section {
+                    Button {
+                        isPickingFile = true
+                    } label: {
+                        Label("Dosyadan seç…", systemImage: "folder")
+                            .foregroundStyle(theme.accent)
+                    }
+                    .accessibilityIdentifier("chooseSoundtrackFile")
+                }
+
                 if !filteredBundled.isEmpty {
                     Section {
                         ForEach(filteredBundled) { option in
@@ -85,14 +95,6 @@ struct MusicPickerSheet: View {
                         .listRowSeparator(.hidden)
                 }
 
-                Section {
-                    Button {
-                        isPickingFile = true
-                    } label: {
-                        Label("Dosyadan seç…", systemImage: "folder")
-                            .foregroundStyle(theme.accent)
-                    }
-                }
             }
             .listStyle(.insetGrouped)
             .searchable(text: $query, prompt: Text("Parça ara"))

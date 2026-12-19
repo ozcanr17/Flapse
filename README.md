@@ -30,7 +30,7 @@ Four tabs (Home, Projects, Saved, Settings) plus a center capture button live in
 ### Projects
 Each project is a full-bleed photo card showing its latest frame, title, frame count, and cadence. The list is ordered by latest capture activity. Projects with an active day streak get a slowly moving, glow-free orange border and streak badge. In-progress and finished (unsaved) timelapse renders appear at the top of the same list; an unsaved render stays until you open and check it. Toolbar: *create project from Photos* (bulk import) and *new project*.
 
-Creating a project offers **Sign in with Apple**, but sign-in is optional: people can continue without an account. Signed-in projects can use the user's own iCloud features.
+Sign in with Apple is optional: people can create a project without a Flapse sign-in. iCloud features use the device’s iCloud account separately.
 
 **Categories:** Me, Person, Child, Plant, Hair & Beard, Pet, Fitness, Pregnancy, Baby, Outfit, Couple Mode (Pro), Other — each with its own accent color and icon.
 
@@ -91,7 +91,7 @@ Daily reminders arrive **with yesterday's photo attached** and a day-numbered ti
 The widgets use adaptive system surfaces, restrained accents, and the user's photos as the visual focus. **Tapping any widget deep-links straight into the camera** for today's due project (`flapse://capture`).
 
 ### Monetization
-Freemium. **Flapse Pro** — monthly ($0.49), yearly ($4.99, best value), both with a **7-day free trial**, or lifetime ($9.99) — unlocks unlimited projects/frames, manual per-photo alignment, fluid AI transitions, music & beat sync, Capture Together, iCloud backup, auto-sorting, unlimited import, and watermark-free 4K export. Smart alignment is free for everyone. Prices come from App Store Connect (Turkey overrides: 24,99₺ / 249,99₺ / 499,99₺).
+Freemium. **Flapse Pro** — monthly ($0.49), yearly ($4.99, best value), both with a **7-day free trial**, or lifetime ($9.99) — unlocks unlimited projects/frames, manual per-photo alignment, fluid AI transitions, music & beat sync, Capture Together, iCloud backup, auto-sorting, unlimited import, and high-resolution export with an optional in-frame watermark. Smart alignment is free for everyone. Prices come from App Store Connect (Turkey overrides: 24,99₺ / 249,99₺ / 499,99₺).
 
 ---
 
@@ -108,7 +108,7 @@ Architecture: MVVM with protocol-based services (`ProjectRepository`, `StoreServ
 
 Before shipping builds with sharing/backup: deploy the CloudKit schema to Production in the [CloudKit Console](https://icloud.developer.apple.com). App Store listing copy lives in [`docs/AppStoreListing.md`](docs/AppStoreListing.md). Privacy & support pages live in [`docs/`](docs/) (GitHub Pages).
 
-Sign in with Apple identifies the app account but does not sign the device into iCloud. CloudKit sync requires the same iCloud account to be active in the Settings app on every device or simulator. The Pro backup preference is mirrored through iCloud key-value storage; when it arrives on a new device, restart Flapse once so SwiftData can open the CloudKit-backed store.
+Sign in with Apple does not enable iCloud backup or sign the device into iCloud. CloudKit sync requires the same iCloud account to be active in the Settings app on each device. When enabled in Flapse Settings, the Pro backup preference is mirrored through iCloud key-value storage. Restart Flapse to open the CloudKit-backed store. This syncs project records, photos, and capture metadata; original video clips and saved timelapse files are not synced by Flapse.
 
 ## Privacy
 

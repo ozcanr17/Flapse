@@ -3,6 +3,46 @@ import UIKit
 @testable import Flapse
 
 final class FrameAlignerTests: XCTestCase {
+    func testStructuralReferenceJoinsLocallyAccurateSegmentsWithoutReplacingThem() throws {
+        let local: [CGAffineTransform?] = [.identity, .init(translationX: -0.06, y: 0.02), nil,
+                                           .init(translationX: 0.04, y: -0.05)]
+        let links: [CGAffineTransform?] = [.init(translationX: 0.13, y: 0), .init(translationX: -0.11, y: 0.08)]
+        let joined = FrameAligner.joinedSceneSegments(local, starts: [0, 2], links: links)
+        XCTAssertEqual(try XCTUnwrap(joined[1]).tx, 0.07, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(joined[2]).tx, -0.11, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(joined[3]).ty, 0.03, accuracy: 0.0001)
+        XCTAssertEqual(FrameAligner.joinedSceneSegments(local, starts: [0, 2], links: [nil, links[1]]), local)
+        XCTAssertEqual(FrameAligner.joinedSceneSegments(local, starts: [0, 2],
+            links: [links[0], .init(translationX: 0.41, y: 0)]), local)
+    }
+
+    func testBabyLocksToRepeatedTargetAndDoesNotSubstituteAnAdult() {
+        // First frame is the father, fourth frame is the mother, and the
+        // intended subject switches sides in the mixed photos.
+        let identities = [[0], [1], [0, 1], [2], [1, 2], [2, 1], [1]]
+        let evidence = [[false], [true], [false, false], [false], [true, false], [false, true], [true]]
+        let selected = FrameAligner.faceSelections(evidence: evidence, subject: .baby) { a, b in
+            identities[a.frame][a.index] == identities[b.frame][b.index] ? 0.24 : 0.92
+        }
+        XCTAssertEqual(selected, [nil, 0, 1, nil, 0, 1, 0])
+    }
+
+    func testBabyRejectsTwoCompetingYoungSubjectsAndNearTies() {
+        let tied = FrameAligner.faceSelections(evidence: [[true], [true], [true, true]], subject: .baby) { _, _ in 0.96 }
+        XCTAssertEqual(tied, [nil, nil, nil])
+        let uncertain = FrameAligner.faceSelections(evidence: [[true], [false, false]], subject: .child) { _, candidate in
+            candidate.index == 0 ? 0.32 : 0.35
+        }
+        XCTAssertEqual(uncertain, [0, nil])
+    }
+
+    func testPortraitUsesSoloReferenceInMixedPhotosRatherThanFaceSize() {
+        let identities = [[0], [0], [1, 0], [1], [0, 1]]
+        let selected = FrameAligner.faceSelections(
+            evidence: identities.map { $0.map { _ in false } }, subject: .face
+        ) { a, b in identities[a.frame][a.index] == identities[b.frame][b.index] ? 0.20 : 0.9 }
+        XCTAssertEqual(selected, [0, 0, 1, nil, 0])
+    }
 
     private func pattern(offsetX: CGFloat, offsetY: CGFloat) -> Data {
         let size = CGSize(width: 480, height: 640)
@@ -94,62 +134,101 @@ final class FrameAlignerTests: XCTestCase {
         XCTAssertNil(FrameAligner.anchor(in: pattern(offsetX: 0, offsetY: 0), subject: .scene))
     }
 
-    func testStabilizationUsesThreeFrameMedianAndKeepsMissingDetectionsMissing() {
-        let anchors: [FrameAnchor?] = [
-            FrameAnchor(center: CGPoint(x: 0.2, y: 0.4), height: 0.2, roll: 0.1, confidence: 0.6),
-            FrameAnchor(center: CGPoint(x: 0.8, y: 0.5), height: 0.8, roll: 0.3, confidence: 0.9),
-            FrameAnchor(center: CGPoint(x: 0.4, y: 0.6), height: 0.4, roll: 0.2, confidence: 0.7),
-            nil
-        ]
+    func testPetFaceUsesTheSameNoseWithOneEyeOccluded() throws {
+        let size = CGSize(width: 920, height: 1300)
+        let nose = PetFaceLandmarks.Point(location: CGPoint(x: 0.71, y: 0.46), confidence: 0.93)
+        let left = PetFaceLandmarks.Point(location: CGPoint(x: 0.63, y: 0.40), confidence: 0.87)
+        let right = PetFaceLandmarks.Point(location: CGPoint(x: 0.79, y: 0.40), confidence: 0.88)
+        let frontal = try XCTUnwrap(PetFaceLandmarks.geometry([.nose: nose, .leftEye: left, .rightEye: right], frameSize: size))
+        let profile = try XCTUnwrap(PetFaceLandmarks.geometry([.nose: nose, .leftEye: left], frameSize: size))
+        XCTAssertEqual(frontal.nose, nose.location)
+        XCTAssertEqual(profile.nose, frontal.nose)
+        XCTAssertEqual(profile.height, frontal.height, accuracy: 0.0001)
+        XCTAssertNil(profile.roll, "A single eye is not evidence of rotation")
+    }
 
-        let stabilized = FrameAligner.stabilized(anchors)
+    func testTwoVisiblePetsAreAmbiguousButDuplicateDetectionsAreNot() {
+        let cat = CGRect(x: 0.02, y: 0.03, width: 0.49, height: 0.79)
+        let duplicate = CGRect(x: 0.04, y: 0.05, width: 0.44, height: 0.75)
+        let behind = CGRect(x: 0.58, y: 0.37, width: 0.36, height: 0.53)
+        XCTAssertFalse(PetFaceLandmarks.hasDistinctAnimals([cat, duplicate]))
+        XCTAssertTrue(PetFaceLandmarks.hasDistinctAnimals([behind, cat]))
+    }
 
-        guard let middle = stabilized[1] else {
-            return XCTFail("Median smoothing should preserve a detected anchor")
+    func testPetFaceRejectsScaleWithoutAnatomicalSupportAndHandlesReversedEyeOrdering() throws {
+        let size = CGSize(width: 920, height: 1300)
+        let nose = PetFaceLandmarks.Point(location: CGPoint(x: 0.6, y: 0.48), confidence: 0.91)
+        let left = PetFaceLandmarks.Point(location: CGPoint(x: 0.52, y: 0.38), confidence: 0.8)
+        let right = PetFaceLandmarks.Point(location: CGPoint(x: 0.68, y: 0.40), confidence: 0.8)
+        XCTAssertNil(PetFaceLandmarks.geometry([.nose: nose], frameSize: size))
+        let normal = try XCTUnwrap(PetFaceLandmarks.geometry([.nose: nose, .leftEye: left, .rightEye: right], frameSize: size))
+        let reversed = try XCTUnwrap(PetFaceLandmarks.geometry([.nose: nose, .leftEye: right, .rightEye: left], frameSize: size))
+        XCTAssertEqual(normal.roll, reversed.roll)
+        XCTAssertEqual(try XCTUnwrap(normal.roll), atan2(0.02, 0.16 * 920 / 1300), accuracy: 0.001)
+    }
+
+    func testRecoveredSubjectDoesNotTrackTheStationaryBackgroundInAnUnrelatedFrame() {
+        let reference = pattern(offsetX: 0, offsetY: 0)
+        let changed = pattern(offsetX: 100, offsetY: 30)
+        let anchor = FrameAnchor(center: CGPoint(x: 0.14, y: 0.15), height: 0.13, roll: 0)
+        let result = FrameAligner.recoveredSubjectAnchors([anchor, nil, anchor], frames: [reference, changed, reference])
+        XCTAssertNil(result[1], "The anchor neighborhood is blank, even when other regions can register.")
+    }
+
+    func testCoveringScaleAccountsForRotationAndOffCenterSource() {
+        let image = CGSize(width: 340, height: 260)
+        let canvas = CGSize(width: 240, height: 310)
+        let source = CGPoint(x: 215, y: 116)
+        let target = CGPoint(x: 117, y: 144)
+        let angle = 0.22
+        let scale = TimelapseFrameLayout.coveringScale(image: image, canvas: canvas, source: source, target: target, roll: angle)
+        let transform = CGAffineTransform(translationX: -source.x, y: -source.y)
+            .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(rotationAngle: angle))
+            .concatenating(CGAffineTransform(translationX: target.x, y: target.y))
+        let tolerance = CGRect(origin: .zero, size: image).insetBy(dx: -0.01, dy: -0.01)
+        let corners = [CGPoint.zero, CGPoint(x: canvas.width, y: 0),
+                       CGPoint(x: 0, y: canvas.height), CGPoint(x: canvas.width, y: canvas.height)]
+        XCTAssertTrue(corners.allSatisfy { tolerance.contains($0.applying(transform.inverted())) })
+        XCTAssertEqual(source.applying(transform).x, target.x, accuracy: 0.001)
+        XCTAssertEqual(source.applying(transform).y, target.y, accuracy: 0.001)
+    }
+
+    func testPlaneRegistrationUsesCornersAndRejectsAnUnrelatedShape() throws {
+        let reference = PlanarSubjectRegistration.Surface(corners: [
+            CGPoint(x: 0.18, y: 0.20), CGPoint(x: 0.82, y: 0.20),
+            CGPoint(x: 0.82, y: 0.80), CGPoint(x: 0.18, y: 0.80)
+        ], confidence: 1)
+        let move = CGAffineTransform(translationX: -0.5, y: -0.5)
+            .concatenating(CGAffineTransform(rotationAngle: 0.12).scaledBy(x: 0.91, y: 0.91))
+            .concatenating(CGAffineTransform(translationX: 0.56, y: 0.44))
+        let moved = PlanarSubjectRegistration.Surface(corners: reference.corners.map { $0.applying(move) }, confidence: 1)
+        let correct = try XCTUnwrap(PlanarSubjectRegistration.estimate(reference: reference, target: moved))
+        for (before, after) in zip(reference.corners, moved.corners) {
+            XCTAssertEqual(before.x, after.applying(correct).x, accuracy: 0.0001)
+            XCTAssertEqual(before.y, after.applying(correct).y, accuracy: 0.0001)
         }
-        XCTAssertEqual(middle.center.x, 0.4, accuracy: 0.0001)
-        XCTAssertEqual(middle.center.y, 0.5, accuracy: 0.0001)
-        XCTAssertEqual(middle.height, 0.4, accuracy: 0.0001)
-        XCTAssertEqual(middle.roll, 0.2, accuracy: 0.0001)
-        XCTAssertNil(stabilized[3])
+        let narrower = PlanarSubjectRegistration.Surface(corners: reference.corners.map {
+            CGPoint(x: 0.50 + ($0.x - 0.50) * 0.60, y: $0.y)
+        }, confidence: 1)
+        XCTAssertNil(PlanarSubjectRegistration.estimate(reference: reference, target: narrower))
     }
 
-    func testBestReferenceChoosesHighestConfidenceDetection() {
-        let low = FrameAnchor(center: .zero, height: 0.2, roll: 0, confidence: 0.3)
-        let high = FrameAnchor(center: CGPoint(x: 0.5, y: 0.5), height: 0.4, roll: 0.1, confidence: 0.95)
-        XCTAssertEqual(FrameAligner.bestReference(in: [low, nil, high]), high)
-    }
-
-    func testAnimalHeadHeightUsesLandmarkScaleInsteadOfWholeBodyScale() {
-        let height = FrameAligner.animalHeadHeight(
-            points: [
-                CGPoint(x: 0.42, y: 0.30),
-                CGPoint(x: 0.58, y: 0.31),
-                CGPoint(x: 0.50, y: 0.39)
-            ],
-            imageSize: CGSize(width: 1200, height: 1600),
-            bodyBox: CGRect(x: 0.2, y: 0.1, width: 0.6, height: 0.75)
-        )
-
-        XCTAssertEqual(height, 0.135, accuracy: 0.001)
-        XCTAssertLessThan(height, 0.75)
-    }
-
-    func testAnimalHeadHeightIsBoundedWhenLandmarksAreNoisy() {
-        let body = CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.50)
-        let tooSmall = FrameAligner.animalHeadHeight(
-            points: [CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.501, y: 0.501)],
-            imageSize: CGSize(width: 1000, height: 1000),
-            bodyBox: body
-        )
-        let tooLarge = FrameAligner.animalHeadHeight(
-            points: [CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.9, y: 0.9)],
-            imageSize: CGSize(width: 1000, height: 1000),
-            bodyBox: body
-        )
-
-        XCTAssertEqual(tooSmall, 0.09, accuracy: 0.001)
-        XCTAssertEqual(tooLarge, 0.275, accuracy: 0.001)
+    func testProjectivePlaneMovesAllFourCornersAndRejectsDegenerateOutlines() throws {
+        let source = PlanarSubjectRegistration.Surface(corners: [
+            .zero, CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)
+        ], confidence: 1)
+        let desired = PlanarSubjectRegistration.Surface(corners: [
+            CGPoint(x: 0.12, y: 0.08), CGPoint(x: 0.81, y: 0.15),
+            CGPoint(x: 0.96, y: 0.90), CGPoint(x: 0.04, y: 0.78)
+        ], confidence: 1)
+        let result = try XCTUnwrap(PlanarSubjectRegistration.projection(reference: desired, target: source))
+        for (estimated, vertex) in zip(result.imageCorners, desired.corners) {
+            XCTAssertEqual(estimated.x, vertex.x, accuracy: 0.0001)
+            XCTAssertEqual(estimated.y, vertex.y, accuracy: 0.0001)
+        }
+        let empty = PlanarSubjectRegistration.Surface(corners: Array(repeating: .zero, count: 4), confidence: 1)
+        XCTAssertNil(PlanarSubjectRegistration.projection(reference: desired, target: empty))
     }
 
     func testSceneTransformsTrackGradualMotionBeyondFirstFrameOverlap() {

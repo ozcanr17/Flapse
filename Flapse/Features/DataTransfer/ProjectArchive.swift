@@ -66,6 +66,7 @@ enum ProjectArchive {
         case unsupportedVersion(Int)
         case videoMissing
         case requiresPro
+        case alreadyImported
 
         var errorDescription: String? {
             switch self {
@@ -79,6 +80,8 @@ enum ProjectArchive {
                 return String(localized: "Arşivde belirtilen bir video dosyası bulunamadı.")
             case .requiresPro:
                 return nil
+            case .alreadyImported:
+                return String(localized: "Bu arşiv daha önce içe aktarıldı.")
             }
         }
     }
@@ -91,7 +94,10 @@ enum ProjectArchive {
     /// çözünürlükte saklandığı için bu, yüzlerce kareli bir projede yüz megabaytları
     /// aynı anda ana aktöre çekiyordu (bkz. HANDOFF'taki `imageData` kuralı).
     @MainActor
-    static func write(project: Project, format: ExportFormat = .singleFile) async throws -> URL {
+    static func write(
+        project: Project, format: ExportFormat = .singleFile,
+        onProgress: (Int, Int) -> Void = { _, _ in }
+    ) async throws -> URL {
         let safeTitle = sanitizedFileName(project.title.isEmpty ? "Proje" : project.title)
         let stagingDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("flapse-export-\(UUID().uuidString)", isDirectory: true)
@@ -110,11 +116,11 @@ enum ProjectArchive {
         do {
             switch format {
             case .folder:
-                try await writeContents(of: project, to: outputURL)
+                try await writeContents(of: project, to: outputURL, onProgress: onProgress)
             case .singleFile:
                 let payloadDirectory = stagingDirectory
                     .appendingPathComponent("payload", isDirectory: true)
-                try await writeContents(of: project, to: payloadDirectory)
+                try await writeContents(of: project, to: payloadDirectory, onProgress: onProgress)
                 try await Task.detached(priority: .userInitiated) {
                     try compress(directory: payloadDirectory, to: outputURL)
                     guard let size = regularFileSize(at: outputURL), size > 0 else {
@@ -139,7 +145,9 @@ enum ProjectArchive {
     }
 
     @MainActor
-    private static func writeContents(of project: Project, to root: URL) async throws {
+    private static func writeContents(
+        of project: Project, to root: URL, onProgress: (Int, Int) -> Void
+    ) async throws {
         let photosDir = root.appendingPathComponent("photos", isDirectory: true)
         let videosDir = root.appendingPathComponent("videos", isDirectory: true)
         try FileManager.default.createDirectory(at: photosDir, withIntermediateDirectories: true)
@@ -148,8 +156,10 @@ enum ProjectArchive {
         let entries = project.sortedEntries
         var entryPayloads: [Manifest.EntryPayload] = []
         entryPayloads.reserveCapacity(entries.count)
+        onProgress(0, entries.count)
 
         for entry in entries {
+            try Task.checkCancellation()
             let id = entry.id
             var hasPhoto = false
             // Bayt kopyalama ve disk yazımı arka plana veriliyor; `Data` Sendable
@@ -162,7 +172,10 @@ enum ProjectArchive {
                 hasPhoto = true
             }
             var videoFileName: String?
-            if let sourceURL = entry.videoFileURL, FileManager.default.fileExists(atPath: sourceURL.path) {
+            if let sourceURL = entry.videoFileURL {
+                guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+                    throw ArchiveError.videoMissing
+                }
                 let name = "\(id.uuidString).mp4"
                 let destination = videosDir.appendingPathComponent(name)
                 try await Task.detached(priority: .userInitiated) {
@@ -183,6 +196,7 @@ enum ProjectArchive {
                 longitude: entry.longitude,
                 placeName: entry.placeName
             ))
+            onProgress(entryPayloads.count, entries.count)
         }
 
         let manifest = Manifest(
@@ -229,6 +243,7 @@ enum ProjectArchive {
     }
 
     struct ImportedProject: Sendable {
+        let archiveID: UUID
         let title: String
         let category: String
         let cadence: String
@@ -370,6 +385,7 @@ enum ProjectArchive {
         }
 
         return ImportedProject(
+            archiveID: manifest.project.id,
             title: String(manifest.project.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)),
             category: manifest.project.category,
             cadence: manifest.project.cadence,
@@ -386,7 +402,8 @@ enum ProjectArchive {
     @discardableResult
     static func materialize(
         _ imported: ImportedProject,
-        into container: ModelContainer
+        into container: ModelContainer,
+        onProgress: @escaping @Sendable (Int, Int) async -> Void = { _, _ in }
     ) async throws -> MaterializedProject {
         try await Task.detached(priority: .userInitiated) {
             defer {
@@ -412,6 +429,7 @@ enum ProjectArchive {
 
                 let photosDirectory = imported.packageURL
                     .appendingPathComponent("photos", isDirectory: true)
+                await onProgress(0, imported.entries.count)
                 for start in stride(from: 0, to: imported.entries.count, by: importBatchSize) {
                     try Task.checkCancellation()
                     let end = min(start + importBatchSize, imported.entries.count)
@@ -449,6 +467,7 @@ enum ProjectArchive {
                         context.insert(entry)
                     }
                     try context.save()
+                    await onProgress(end, imported.entries.count)
                 }
 
                 return MaterializedProject(id: projectID, title: imported.title)

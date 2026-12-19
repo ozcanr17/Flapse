@@ -1,6 +1,11 @@
 # Flapse release qualification
 
+Current follow-up: [Studio UI and interaction qualification, 2026-12-06](reports/STUDIO_UI_QUALIFICATION_20261206.md).
+See [TestFlight exit criteria](TESTFLIGHT_TEST_PLAN.md) before any external release verification.
+
 Start with [Handoff](HANDOFF.md), [scope and procedures](MASTER_QA_PLAN.md), [feature inventory](FEATURE_INVENTORY.md), [screen inventory](SCREEN_INVENTORY.md), [test matrix](TEST_MATRIX.md), and [defects](DEFECT_REGISTER.md). The existing [release guide](../YAYINLAMA_REHBERI.md) remains the App Store Connect operating checklist; the [release report](reports/FINAL_RELEASE_REPORT.md) records the current decision.
+
+Latest targeted extension: [category alignment, imported audio, QR, appearance and long-render qualification](reports/MEDIA_QUALIFICATION_20261206.md).
 
 Run on a disposable iPhone 14, never a personal simulator with private media:
 

@@ -1,12 +1,14 @@
 # Flapse — Nihai App Store Yayınlama Yönergesi
 
+**19 Aralık 2026 yayın kapısı — henüz gönderme.** Üst sistem kartı, iCloud kapsamı ve Ana Sayfa Pro kilidi düzeltildikten sonra yeniden imzasız arşiv alındı. Aşağıdaki Ağustos 2026 imzalı IPA bu kaynakları içermiyor. Son kanıtlar [QA yayın denetiminde](QA/APP_STORE_READINESS.md). Gizlilik ve destek sayfalarını GitHub Pages'da güncelle, `bash scripts/release_preflight.sh --require-live-policy` çalıştır ve bu adayın imzalı TestFlight sürümüyle fiziksel iPhone 14, Sandbox ve CloudKit Production kontrollerini tamamla.
+
 Son güncelleme: **15 Ağustos 2026**
 
 Hedef sürüm: **Flapse 1.0 (1)**
 
 Bundle ID: `rozcan.Flapse` · Widget: `rozcan.Flapse.Widgets`
 
-Karar: **Kod yayın adayıdır; aşağıdaki hesap sahibi adımları tamamlandıktan sonra gönderilebilir.**
+Arşivlenmiş Ağustos 2026 kararı: **O tarihteki kaynak yayın adayıydı.** Bugünkü gönderim kararı için üstteki tarihli QA denetimini kullan.
 
 Bu dosya Flapse için tek kanonik yayın yönergesidir. `APP_STORE_YAYIN_DURUMU.md`,
 `RELEASE_CHECKLIST.md`, `RELEASE_AUDIT_REPORT.md` ve `REVENUECAT_KURULUM_REHBERI.md`
@@ -168,9 +170,7 @@ developer-readable public CloudKit'e veri gönderir. Şunları gir:
 | Other User Content | Evet | Hayır | App Functionality |
 | Other Diagnostic Data | Evet | Hayır | App Functionality |
 
-Feedback'teki tanılama verisi uygulama sürümü, iOS sürümü ve cihaz modelidir. Fotoğraf,
-video, proje ve konum etiketleri kullanıcının private local/iCloud alanındadır ve geliştirici
-tarafından okunmaz.
+Feedback'teki tanılama verisi uygulama sürümü, iOS sürümü ve cihaz modelidir. Eşitleme açılırsa fotoğraflar, proje kayıtları ve konum etiketleri kullanıcının kişisel iCloud alanına gidebilir; geliştirici tarafından okunmaz. Flapse orijinal klip veya oluşturulan timelapse dosyalarını iCloud'a eşitlemez.
 
 ### RevenueCat sonrası
 
@@ -332,7 +332,7 @@ Bir crash, tekrarlanabilir donma, sonsuz loading veya veri kaybı görülürse g
 ```text
 Flapse is a photo-progression and timelapse creation app. An account is not required. The reviewer can choose “Continue without signing in” and use the core project, capture, import, editing, and export flows.
 
-Sign in with Apple is optional and separate from the device's iCloud account. Flapse stores the optional Apple sign-in identifier only in the device Keychain; no account record is sent to a developer server. The local sign-in record can be removed under Settings > Account > Delete Account. Project sync uses the user's private iCloud account only when iCloud Backup is enabled.
+Sign in with Apple is optional and separate from the device's iCloud account. Flapse stores the optional Apple sign-in identifier only in the device Keychain; no account record is sent to a developer server. The local sign-in record can be removed under Settings > Account > Delete Account. Personal iCloud backup is enabled separately in Settings. It syncs project records, photos and capture metadata, not original video clip files or rendered timelapse videos.
 
 To create a project: open Projects, tap +, choose a category, then capture or import photos. To create a timelapse: open the project and tap “Create Timelapse.” Camera testing requires a physical device.
 

@@ -14,6 +14,11 @@ pass() {
   echo "PASS: $*"
 }
 
+case "${1:-}" in
+  ""|--require-live-policy) ;;
+  *) fail "Kullanım: $0 [--require-live-policy]" ;;
+esac
+
 for plist in \
   Flapse/Info.plist \
   Flapse/Flapse.entitlements \
@@ -108,6 +113,22 @@ for url in \
   [[ "$status" == 200 ]] || fail "Yasal/destek URL erişilemiyor: $url ($status)"
 done
 pass "Privacy ve support URL'leri erişilebilir"
+
+valid_cloud_scope() {
+  grep -Fq 'Flapse does not sync the original video clip files or rendered timelapse files.' <<< "$1" &&
+    grep -Fq 'Flapse, orijinal video klipleri veya oluşturulan timelapse video dosyalarını eşitlemez.' <<< "$1"
+}
+
+valid_cloud_scope "$(<docs/privacy/index.html)" || fail "Gizlilik politikasında TR/EN video eşitleme kapsamı eksik"
+pass "Yerel gizlilik politikası, video dosyalarının eşitlenmediğini iki dilde açıklıyor"
+
+if live_policy="$(curl -fsSL --max-time 20 https://ozcanr17.github.io/Flapse/privacy/)" && valid_cloud_scope "$live_policy"; then
+  pass "Canlı gizlilik politikası video eşitleme kapsamıyla uyumlu"
+elif [[ "${1:-}" == --require-live-policy ]]; then
+  fail "Güncel gizlilik politikası canlıya alınmadan gönderim yapma"
+else
+  echo "WARN: Canlı gizlilik politikası güncel değil; Pages yayınından sonra --require-live-policy ile doğrula" >&2
+fi
 
 echo
 echo "Otomatik preflight başarılı. CloudKit Production, App Store Connect IAP/metadata,"
