@@ -201,29 +201,39 @@ final class FlapseUITests: XCTestCase {
     /// çalıştırır. Yeni ikon düğmeleri, yetersiz dokunma alanları, eksik açıklamalar
     /// ve hatalı accessibility trait'leri release öncesinde otomatik yakalanır.
     @MainActor
-    func testCoreScreensPassAccessibilityAudit() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["--uitests", "-auth.appleUserID", "uitest-user", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
-        app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
-        app.launch()
-
-        let startButton = app.buttons["Başla"]
-        if startButton.waitForExistence(timeout: 5) {
-            startButton.tap()
-        }
-
-        XCTAssertTrue(app.buttons["homeTab"].waitForExistence(timeout: 5))
+    func testHomePassesAccessibilityAudit() throws {
+        let app = launchForAccessibilityAudit()
         try performStructuralAccessibilityAudit(on: app)
+    }
 
-        let projectsTab = app.buttons["projectsTab"]
-        projectsTab.tap()
+    @MainActor
+    func testProjectsPassAccessibilityAudit() throws {
+        let app = launchForAccessibilityAudit()
+        app.buttons["projectsTab"].tap()
         XCTAssertTrue(app.buttons["addProjectButton"].waitForExistence(timeout: 5))
         try performStructuralAccessibilityAudit(on: app)
+    }
 
-        let settingsButton = app.buttons["settingsButton"]
-        settingsButton.tap()
+    @MainActor
+    func testSettingsPassAccessibilityAudit() throws {
+        let app = launchForAccessibilityAudit()
+        app.buttons["settingsButton"].tap()
         XCTAssertTrue(app.navigationBars["Ayarlar"].waitForExistence(timeout: 5))
         try performStructuralAccessibilityAudit(on: app)
+    }
+
+    @MainActor
+    private func launchForAccessibilityAudit(largestText: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["--uitests", "-hasSeenWelcome", "YES", "-app.language", "tr",
+                                "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-debug.store.proOverride", "NO"]
+        if largestText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"]
+        }
+        app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["homeTab"].waitForExistence(timeout: 10))
+        return app
     }
 
     @MainActor
@@ -234,7 +244,7 @@ final class FlapseUITests: XCTestCase {
         // doğrulanır. Dynamic Type ve textClipped denetimleri de semantik SwiftUI
         // fontlarında glifin sıkı AX sınırını kesilme sanabildiği için aşağıdaki
         // gerçek erişilebilirlik boyutu testiyle doğrulanır.
-        try app.performAccessibilityAudit(for: [
+        try performNativeAccessibilityAudit(on: app, for: [
             .elementDetection,
             .hitRegion,
             .sufficientElementDescription,
@@ -243,25 +253,19 @@ final class FlapseUITests: XCTestCase {
     }
 
     @MainActor
-    func testCoreScreensRemainUsableAtLargestAccessibilityTextSize() throws {
-        let app = XCUIApplication()
-        app.launchArguments += [
-            "--uitests",
-            "-auth.appleUserID", "uitest-user",
-            "-AppleLanguages", "(tr)",
-            "-AppleLocale", "tr_TR",
-            "-debug.store.proOverride", "NO",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"
-        ]
-        app.launchEnvironment["FLAPSE_UI_TESTS"] = "1"
-        app.launch()
-
-        let startButton = app.buttons["Başla"]
-        if startButton.waitForExistence(timeout: 5) {
-            startButton.tap()
+    private func performNativeAccessibilityAudit(on app: XCUIApplication, for types: XCUIAccessibilityAuditType) throws {
+        do {
+            try app.performAccessibilityAudit(for: types)
+        } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+            try XCTContext.runActivity(named: "Repeat native audit after XCTest timeout") { _ in
+                try app.performAccessibilityAudit(for: types)
+            }
         }
+    }
 
-        XCTAssertTrue(app.buttons["homeTab"].waitForExistence(timeout: 5))
+    @MainActor
+    func testCoreScreensRemainUsableAtLargestAccessibilityTextSize() throws {
+        let app = launchForAccessibilityAudit(largestText: true)
         app.buttons["projectsTab"].tap()
         XCTAssertTrue(app.buttons["addProjectButton"].waitForExistence(timeout: 5))
         app.buttons["settingsButton"].tap()
@@ -273,7 +277,7 @@ final class FlapseUITests: XCTestCase {
         XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(proTitle.frame))
         XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(smartAlignmentTitle.frame))
 
-        try app.performAccessibilityAudit(for: [.hitRegion])
+        try performNativeAccessibilityAudit(on: app, for: [.hitRegion])
     }
 
     @MainActor

@@ -52,5 +52,8 @@ jobs:
           xcodebuild test -project Flapse.xcodeproj \
             -scheme Flapse \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
-            -only-testing:FlapseUITests/FlapseUITests/testCoreScreensPassAccessibilityAudit \
+            -parallel-testing-enabled NO \
+            -only-testing:FlapseUITests/FlapseUITests/testHomePassesAccessibilityAudit \
+            -only-testing:FlapseUITests/FlapseUITests/testProjectsPassAccessibilityAudit \
+            -only-testing:FlapseUITests/FlapseUITests/testSettingsPassAccessibilityAudit \
             -only-testing:FlapseUITests/FlapseUITests/testCoreScreensRemainUsableAtLargestAccessibilityTextSize
