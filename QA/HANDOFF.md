@@ -1,5 +1,9 @@
 # Handoff — 2026-12-05 release qualification
 
+**2026-12-20 listing audit:** camera uses a center crosshair; Smart Alignment works during photo-video creation. Removed obsolete overlay copy from onboarding and all 20 store drafts. The bilingual welcome UI test and 30 focused unit tests passed on iPhone 17 Pro / iOS 26.5; the updated Turkish iPad screenshot was visually checked. Legacy Pro screenshots are not for submission. [Listing kit](../docs/AppStoreListing.md).
+
+**2026-12-20 local Ball Sports work:** [qualification and rerun](reports/SPORTS_ALIGNMENT_20261220.md). The existing TestFlight build was deliberately left unchanged. Use the saved test result for local scope only; no App Store or production change was made.
+
 **2026-12-19 CI follow-up:** Release build and analysis passed, but the hosted suite on iPhone 17 Pro / iOS 26.5 failed the two manual Apply to All tests identified in [QA-40](DEFECT_REGISTER.md). After the fix, 40 focused tests passed locally on a clean iPhone 17 Pro / iOS 26.5 simulator (`QA/test_outputs/ci-manual-alignment-fix.xcresult`). Preserve semantic-landmark priority and do not let an unconfirmed global transform override the selected region. The local and GitHub-hosted results are separate; a green CI does not qualify physical Apple Vision or shared CloudKit on TestFlight.
 
 **2026-12-19 release fixes:** start with [current readiness](APP_STORE_READINESS.md), not the August signed build. The quiet render default, Home project lock and iCloud backup copy passed focused simulator tests. The newest arm64 archive is unsigned. Verify the policy served by GitHub Pages with `bash scripts/release_preflight.sh --require-live-policy`; use the current source for signing, store assets, CloudKit Production and physical TestFlight before submission. Local evidence is under `QA/test_outputs/release-check-20261219/`. No App Store upload.

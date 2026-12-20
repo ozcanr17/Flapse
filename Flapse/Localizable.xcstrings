@@ -4107,6 +4107,124 @@
         }
       }
     },
+    "Akıllı hizalama, video oluştururken kareleri eşleştirmeye yardımcı olur." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تساعد المحاذاة الذكية على مطابقة الإطارات عند إنشاء الفيديو."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die intelligente Ausrichtung hilft, die Bilder beim Erstellen des Videos abzugleichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart alignment helps line up your frames when you create a video."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La alineación inteligente ayuda a ajustar los fotogramas al crear un video."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’alignement intelligent aide à ajuster les images lors de la création d’une vidéo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्मार्ट संरेखण वीडियो बनाते समय फ़्रेम मिलाने में मदद करता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyelarasan cerdas membantu mencocokkan bingkai saat membuat video."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’allineamento intelligente aiuta ad allineare i fotogrammi durante la creazione del video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動画を作成するときに、スマート整列がフレームの位置合わせを支援します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동영상을 만들 때 스마트 정렬이 프레임을 맞추는 데 도움을 줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slim uitlijnen helpt je beelden op elkaar af te stemmen bij het maken van een video."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inteligentne wyrównanie pomaga dopasować kadry podczas tworzenia filmu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alinhamento inteligente ajuda a ajustar os quadros ao criar um vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умное выравнивание помогает совместить кадры при создании видео."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart justering hjälper dig att rikta in bildrutorna när du skapar en video."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การจัดแนวอัจฉริยะช่วยปรับเฟรมให้ตรงกันขณะสร้างวิดีโอ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Căn chỉnh thông minh giúp khớp các khung hình khi tạo video."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能对齐可在制作视频时帮助对齐各帧。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧對齊可在製作影片時協助對齊各影格。"
+          }
+        }
+      }
+    },
     "Akıllı hizalama açık — özne karelere sabitlendi" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -13021,6 +13139,124 @@
         }
       }
     },
+    "Çember Boyutu" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حجم الدائرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreisgröße"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circle Size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del círculo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du cercle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वृत्त का आकार"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukuran lingkaran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione del cerchio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "円の大きさ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원 크기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cirkelgrootte"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar okręgu"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do círculo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер круга"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cirkelstorlek"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนาดวงกลม"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kích thước vòng tròn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圆圈大小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圓圈大小"
+          }
+        }
+      }
+    },
     "Çift modu" : {
       "localizations" : {
         "ar" : {
@@ -17405,6 +17641,124 @@
         }
       }
     },
+    "Flapse bir proje önerir, sen onaylarsın." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقترح Flapse مشروعًا وتؤكد أنت الاختيار."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse schlägt ein Projekt vor. Du bestätigst die Auswahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse suggests a project. You confirm it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse sugiere un proyecto y tú confirmas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse suggère un projet. Tu confirmes le choix."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse किसी प्रोजेक्ट का सुझाव देता है। आप उसकी पुष्टि करते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse menyarankan proyek. Kamu yang mengonfirmasi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse suggerisce un progetto. Tu confermi la scelta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse がプロジェクトを提案し、あなたが確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse가 프로젝트를 제안하고 사용자가 확인합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse stelt een project voor. Jij bevestigt je keuze."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse sugeruje projekt. Ty potwierdzasz wybór."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Flapse sugere um projeto. Você confirma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse предлагает проект, а вы подтверждаете выбор."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse föreslår ett projekt. Du bekräftar valet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse แนะนำโปรเจกต์ แล้วคุณเป็นผู้ยืนยัน"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse đề xuất một dự án, bạn xác nhận lựa chọn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse 推荐一个项目，由你确认。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flapse 推薦一個專案，由你確認。"
+          }
+        }
+      }
+    },
     "Flapse ile hazırlandı" : {
       "localizations" : {
         "ar" : {
@@ -20734,6 +21088,7 @@
       }
     },
     "Fotoğrafların hep güvende" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -21089,6 +21444,7 @@
       }
     },
     "Fotoğrafların şu an yalnızca bu cihazda. Eşitleme için Pro + iCloud yedekleme gerekir; açtıktan sonra uygulamayı yeniden başlat." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -22049,125 +22405,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到可以恢復的訂閱。"
-          }
-        }
-      }
-    },
-    "Ghost hizalama" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "محاذاة الشبح"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geister-Ausrichtung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ghost alignment"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alineación fantasma"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alignement fantôme"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घोस्ट अलाइनमेंट"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Penjajaran hantu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allineamento fantasma"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゴースト位置合わせ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고스트 정렬"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ghost-uitlijning"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyrównanie ducha"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alinhamento fantasma"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Призрачное выравнивание"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spökjustering"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การจัดแนวผี"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Căn chỉnh ma"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幽灵对齐"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幽靈對齊"
           }
         }
       }
@@ -26253,244 +26490,6 @@
         }
       }
     },
-    "Hayalet hizalama" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "محاذاة الشبح"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geister-Ausrichtung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ghost alignment"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alineación fantasma"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alignement fantôme"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घोस्ट अलाइनमेंट"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Penyesuaian hantu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allineamento fantasma"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゴースト位置合わせ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고스트 정렬"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spookuitlijning"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyrównanie z duchem"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alinhamento fantasma"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Призрачное выравнивание"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spökjustering"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การจัดวางผี"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Căn chỉnh ma"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幽灵对齐"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重影對齊"
-          }
-        }
-      }
-    },
-    "Hayalet hizalamayla özneyi hep aynı yerde tut." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أبقِ هدفك في المكان نفسه دائمًا باستخدام المحاذاة الشبحية."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte dein Motiv mit der Geister-Ausrichtung immer an derselben Stelle."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep your subject in the same spot with ghost alignment."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén el sujeto siempre en el mismo lugar con la alineación fantasma."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gardez votre sujet au même endroit grâce à l'alignement fantôme."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घोस्ट अलाइनमेंट से सब्जेक्ट को हमेशा एक ही जगह रखें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jaga subjek Anda tetap di tempat yang sama dengan penyesuaian hantu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantieni il soggetto nello stesso punto con l'allineamento fantasma."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゴーストアライメントで被写体をいつも同じ位置に。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고스트 정렬로 피사체를 항상 같은 위치에 유지하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Houd je onderwerp op dezelfde plek met spookuitlijning."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utrzymaj swój obiekt w tym samym miejscu dzięki wyrównaniu z duchem."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantenha o assunto sempre no mesmo lugar com o alinhamento fantasma."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Держите объект на одном месте с помощью призрачного выравнивания."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Håll ditt motiv på samma plats med spökjustering."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เก็บวัตถุของคุณให้อยู่ในตำแหน่งเดียวกันด้วยการจัดวางผี"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giữ chủ thể của bạn ở cùng một vị trí với căn chỉnh ma."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用幽灵对齐让主体始终保持在同一位置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "透過重影對齊將主體保持在相同位置。"
-          }
-        }
-      }
-    },
     "Hazır — kaydetmeyi unutma" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -29091,6 +29090,124 @@
         }
       }
     },
+    "iCloud deposu yapılandırıldı; bu, eşitlemenin tamamlandığı anlamına gelmez." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم إعداد مساحة iCloud، لكن هذا لا يعني اكتمال المزامنة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der iCloud-Speicher ist eingerichtet. Das bedeutet nicht, dass die Synchronisierung abgeschlossen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud storage is configured. This does not mean syncing has finished."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento de iCloud está configurado, pero eso no significa que la sincronización haya terminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage iCloud est configuré. Cela ne signifie pas que la synchronisation est terminée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud स्टोरेज सेट है। इसका मतलब यह नहीं कि सिंक पूरा हो गया है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan iCloud telah dikonfigurasi. Ini tidak berarti sinkronisasi telah selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spazio iCloud è configurato. Questo non significa che la sincronizzazione sia terminata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudストレージは設定済みです。同期が完了したことを示すものではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 저장 공간이 구성되었습니다. 동기화가 완료되었다는 뜻은 아닙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-opslag is geconfigureerd. Dat betekent niet dat de synchronisatie is voltooid."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pamięć iCloud jest skonfigurowana. Nie oznacza to zakończenia synchronizacji."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento no iCloud está configurado. Isso não significa que a sincronização terminou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранилище iCloud настроено. Это не означает, что синхронизация завершена."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-lagringen är konfigurerad. Det betyder inte att synkningen är klar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งค่าพื้นที่จัดเก็บ iCloud แล้ว แต่ไม่ได้หมายความว่าซิงค์เสร็จแล้ว"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cấu hình bộ nhớ iCloud. Điều này không có nghĩa là quá trình đồng bộ đã hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 存储已配置，但不表示同步已完成。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 儲存空間已設定，但不代表同步已完成。"
+          }
+        }
+      }
+    },
     "iCloud Durumu" : {
       "localizations" : {
         "ar" : {
@@ -29328,6 +29445,7 @@
       }
     },
     "iCloud isteği kaydedildi; şu an yerel depoya düşülüyor (ücretli Apple hesabı gerekir)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -29441,6 +29559,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 請求已退回給本機帳戶。"
+          }
+        }
+      }
+    },
+    "iCloud tercihini uygulamak için Flapse'i kapatıp yeniden aç." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أغلق Flapse وأعد فتحه لتطبيق إعداد iCloud."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe Flapse und öffne die App erneut, um die iCloud-Einstellung anzuwenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close and reopen Flapse to apply your iCloud preference."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra y vuelve a abrir Flapse para aplicar la preferencia de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez puis rouvrez Flapse pour appliquer votre préférence iCloud."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud की पसंद लागू करने के लिए Flapse बंद करके फिर खोलें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup dan buka kembali Flapse untuk menerapkan pengaturan iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi e riapri Flapse per applicare la preferenza iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudの設定を適用するにはFlapseを閉じて開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 설정을 적용하려면 Flapse를 닫았다가 다시 여세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit Flapse en open de app opnieuw om je iCloud-voorkeur toe te passen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij i otwórz ponownie Flapse, aby zastosować ustawienie iCloud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche e reabra o Flapse para aplicar a preferência do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте и снова откройте Flapse, чтобы применить настройку iCloud."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stäng och öppna Flapse igen för att tillämpa iCloud-inställningen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดแล้วเปิด Flapse ใหม่เพื่อใช้การตั้งค่า iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng và mở lại Flapse để áp dụng tùy chọn iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭并重新打开 Flapse 以应用 iCloud 设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並重新開啟 Flapse，以套用 iCloud 設定。"
           }
         }
       }
@@ -29564,6 +29800,7 @@
       }
     },
     "iCloud yedekleme açıldı. Projelerinin eşitlenmesi için uygulamayı kapatıp yeniden aç." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -29682,6 +29919,7 @@
       }
     },
     "iCloud yedekleme etkin." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -33607,124 +33845,6 @@
         }
       }
     },
-    "Kare doğru projeye kendiliğinden gitsin" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تذهب الصور إلى المشروع الصحيح تلقائيًا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder landen von selbst im richtigen Projekt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photos land in the right project on their own"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las fotos llegan solas al proyecto correcto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les photos rejoignent le bon projet toutes seules"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़ोटो अपने आप सही प्रोजेक्ट में जाएँ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto mendarat di proyek yang tepat dengan sendirinya"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le foto arrivano da sole nel progetto giusto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "写真が自動で正しいプロジェクトへ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사진이 알아서 올바른 프로젝트로"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto's landen vanzelf in het juiste project"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zdjęcia trafiają same do właściwego projektu"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As fotos vão sozinhas para o projeto certo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кадры сами попадают в нужный проект"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foton hamnar automatiskt i rätt projekt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รูปภาพไปถึงโปรเจกต์ที่ถูกต้องได้เอง"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ảnh tự động vào đúng dự án"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片自动归入正确的项目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片自行進入正確的項目"
-          }
-        }
-      }
-    },
     "Kare tanınıyor…" : {
       "localizations" : {
         "ar" : {
@@ -36472,6 +36592,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "人員"
+          }
+        }
+      }
+    },
+    "Kişisel iCloud eşitlemesi bu açılışta etkin değil." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزامنة الشخصية مع iCloud غير نشطة في هذه الجلسة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die private iCloud-Synchronisierung ist in dieser Sitzung nicht aktiv."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal iCloud sync is not active in this session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización personal de iCloud no está activa en esta sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation iCloud personnelle est inactive pour cette session."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सत्र में व्यक्तिगत iCloud सिंक चालू नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinkronisasi iCloud pribadi tidak aktif dalam sesi ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione iCloud personale non è attiva in questa sessione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションでは個人のiCloud同期は有効ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션에서는 개인 iCloud 동기화가 활성화되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persoonlijke iCloud-synchronisatie is niet actief in deze sessie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prywatna synchronizacja iCloud jest nieaktywna w tej sesji."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização pessoal do iCloud não está ativa nesta sessão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом сеансе личная синхронизация iCloud не активна."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personlig iCloud-synkning är inte aktiv under den här sessionen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การซิงค์ iCloud ส่วนตัวยังไม่ทำงานในเซสชันนี้"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ iCloud cá nhân không hoạt động trong phiên này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话未启用个人 iCloud 同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段未啟用個人 iCloud 同步。"
           }
         }
       }
@@ -42314,362 +42552,6 @@
         }
       }
     },
-    "Önceki karen kameranın üzerinde silik görünür; her fotoğraf aynı açıdan çekilir" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تظهر صورتك السابقة شفافة فوق الكاميرا؛ فتلتقط كل صورة من الزاوية نفسها"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein voriges Bild erscheint blass über der Kamera; jedes Foto gelingt aus demselben Winkel"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your previous frame shows faintly over the camera, so every photo lines up the same way"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu foto anterior aparece tenue sobre la cámara; cada foto sale desde el mismo ángulo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta photo précédente apparaît en filigrane sur la caméra ; chaque photo garde le même angle"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पिछली फ़ोटो कैमरे पर हल्की दिखती है; हर फ़ोटो एक ही कोण से आती है"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frame sebelumnya Anda muncul samar di atas kamera, sehingga setiap foto sejajar dengan cara yang sama"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualizza il fotogramma precedente leggermente sopra la fotocamera, in modo che ogni foto si allinei allo stesso modo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前回の写真がカメラにうっすら重なり、毎回同じアングルで撮れます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이전 사진이 카메라 위에 흐릿하게 겹쳐 보여 매번 같은 각도로 찍을 수 있어요"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je vorige frame wordt vaag over de camera weergegeven, zodat elke foto op dezelfde manier uitgelijnd is"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoja poprzednia klatka jest lekko widoczna na kamerze, dzięki czemu każde zdjęcie pasuje w ten sam sposób"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua foto anterior aparece translúcida sobre a câmera; cada foto sai do mesmo ângulo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прошлый кадр слегка виден поверх камеры — каждое фото получается с того же ракурса"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Din föregående bildruta visas svagt över kameran, så varje foto linjerar på samma sätt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กรอบก่อนหน้าของคุณจะแสดงอย่างจาง ๆ เหนือกล้อง ดังนั้นทุกภาพถ่ายจะเรียงกันเหมือนกัน"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khung trước của bạn hiển thị mờ trên camera, nên mọi bức ảnh đều xếp cùng một cách"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上一张照片会淡淡地叠在取景器上；每张照片都保持同一角度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您的上一張照片會在相機上隱約顯示，因此每張照片都以相同的方式排列"
-          }
-        }
-      }
-    },
-    "Önceki karen kameranın üzerinde silik görünür; videoda kareler otomatik hizalanır" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تظهر لقطتك السابقة باهتة فوق الكاميرا؛ وتُحاذى الإطارات تلقائيًا في الفيديو"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine vorherige Aufnahme erscheint blass über der Kamera; im Video richten sich die Bilder automatisch aus"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your previous shot appears faintly over the camera; frames auto-align in the video"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu foto anterior aparece tenue sobre la cámara; los fotogramas se alinean automáticamente en el vídeo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre photo précédente apparaît en filigrane sur la caméra ; les images s'alignent automatiquement dans la vidéo"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपकी पिछली फोटो कैमरे पर हल्की दिखती है; वीडियो में फ्रेम अपने आप संरेखित होते हैं"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bidikan sebelumnya Anda muncul samar di atas kamera; frame tersusun otomatis dalam video"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo scatto precedente appare leggermente sopra la fotocamera; i fotogrammi si allineano automaticamente nel video"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前回の写真がカメラにうっすら重なって表示され、動画ではフレームが自動で揃います"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이전 사진이 카메라 위에 흐릿하게 표시되고, 영상에서는 프레임이 자동으로 정렬됩니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je vorige opname verschijnt vaag over de camera; frames worden automatisch in de video uitgelijnd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twój poprzedni kadr pojawia się lekko nad kamerą; klatki automatycznie wyrównują się w wideo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua foto anterior aparece esmaecida sobre a câmera; os quadros se alinham automaticamente no vídeo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предыдущий снимок бледно виден поверх камеры; кадры в видео выравниваются автоматически"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ditt föregående foto visas svagt över kameran; bildrutor justeras automatiskt i videon"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ภาพถ่ายก่อนหน้าของคุณปรากฏอย่างจาง ๆ เหนือกล้อง; กรอบจะจัดเรียงเองในวิดีโอ"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cảnh quay trước của bạn xuất hiện mờ trên camera; các khung tự động căn chỉnh trong video"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上一张照片会淡淡地叠加在取景器上；视频中的帧会自动对齐"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您上一張照片會在相機上隱約顯示；影片中的畫面自動對齊"
-          }
-        }
-      }
-    },
-    "Önceki kareyi şablon olarak gör, hep aynı açıyı yakala" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استخدم اللقطة السابقة كدليل وحافظ على الزاوية نفسها كل مرة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sieh das vorige Bild als Vorlage und triff immer denselben Winkel"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See the previous frame as a template and nail the same angle every time"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa la foto anterior como plantilla y repite siempre el mismo ángulo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vois la photo précédente en gabarit et retrouve toujours le même angle"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पिछले फ़्रेम को गाइड की तरह देखें और हर बार वही कोण पाएँ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lihat frame sebelumnya sebagai template dan pastikan sudut yang sama setiap kali"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualizza il fotogramma precedente come modello e inchioda ogni volta lo stesso angolo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前の写真をガイドにして、毎回同じアングルで撮影"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이전 프레임을 가이드로 보고 매번 같은 구도를 맞추세요"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zie het vorige frame als een sjabloon en raak elke keer dezelfde hoek"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobacz poprzednią klatkę jako szablon i za każdym razem uchwyć ten sam kąt"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use a foto anterior como guia e mantenha sempre o mesmo ângulo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Используйте предыдущий кадр как ориентир и сохраняйте один ракурс"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se den tidigare ramen som en mall och slå samma vinkel varje gång"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ดูเฟรมก่อนหน้าเป็นแบบและจับมุมเดิมทุกครั้ง"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xem khung hình trước làm mẫu và giữ cùng một góc mỗi lần"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以前一帧为参考，每次保持相同角度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將上一格視為模板，每次都固定相同的角度"
-          }
-        }
-      }
-    },
     "Öneri" : {
       "localizations" : {
         "ar" : {
@@ -45976,596 +45858,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "專案和照片會透過 iCloud 同步。影片片段和已儲存的縮時攝影檔案會留在此裝置上。"
-          }
-        }
-      }
-    },
-    "Uzun arka plan işlemleri" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المهام الطويلة في الخلفية"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lange Hintergrundaufgaben"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long background renders"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renderizado prolongado en segundo plano"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendus longs en arrière-plan"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बैकग्राउंड में लंबे रेंडर"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Render lama di latar belakang"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Render lunghi in background"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長時間のバックグラウンド処理"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "긴 백그라운드 렌더링"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lange renders op de achtergrond"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Długie renderowanie w tle"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renderizações longas em segundo plano"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Долгий рендеринг в фоне"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Långa renderingar i bakgrunden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เรนเดอร์นานในเบื้องหลัง"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kết xuất lâu trong nền"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "长时间后台渲染"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長時間背景算圖"
-          }
-        }
-      }
-    },
-    "Varsayılan olarak sistem kartı gösterilmez. Bu seçenek uzun timelapse'lere daha fazla arka plan süresi isteyebilir; iOS bir ilerleme kartı gösterebilir. Süre dolarsa Flapse'e döndüğünde işlem yeniden başlar." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا تظهر بطاقة النظام افتراضيًا. قد يطلب هذا الخيار وقتًا أطول في الخلفية وقد يعرض iOS بطاقة تقدّم. إذا انتهت المهلة، تبدأ العملية من جديد عند العودة إلى Flapse."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardmäßig erscheint keine Systemkarte. Diese Option kann mehr Hintergrundzeit anfordern; iOS kann eine Fortschrittskarte anzeigen. Läuft die Zeit ab, startet der Vorgang bei der Rückkehr zu Flapse neu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By default, no system progress card appears. This option can request more background time for long timelapses, and iOS may show a progress card. If time runs out, rendering restarts when you return to Flapse."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por defecto no se muestra ninguna tarjeta del sistema. Esta opción puede solicitar más tiempo en segundo plano; iOS puede mostrar una tarjeta de progreso. Si se agota el tiempo, el renderizado vuelve a empezar al regresar a Flapse."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par défaut, aucune carte système ne s’affiche. Cette option peut demander plus de temps en arrière-plan et iOS peut afficher une carte de progression. À l’expiration du délai, le rendu redémarre au retour dans Flapse."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "डिफ़ॉल्ट रूप से सिस्टम कार्ड नहीं दिखता। यह विकल्प बैकग्राउंड में ज़्यादा समय माँग सकता है और iOS प्रगति कार्ड दिखा सकता है। समय खत्म होने पर Flapse में लौटते ही रेंडर फिर शुरू होता है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secara default, kartu sistem tidak muncul. Opsi ini dapat meminta waktu tambahan di latar belakang dan iOS dapat menampilkan kartu progres. Jika waktu habis, render dimulai ulang saat kembali ke Flapse."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per impostazione predefinita non compare alcuna scheda di sistema. Questa opzione può richiedere più tempo in background e iOS può mostrare una scheda di avanzamento. Allo scadere del tempo, il rendering riparte quando torni in Flapse."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通常はシステムカードを表示しません。この設定をオンにするとバックグラウンド処理時間を延長できる場合があり、iOSが進行状況カードを表示することがあります。時間切れになった場合は、Flapseに戻ると処理を再開します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본적으로 시스템 카드는 표시되지 않습니다. 이 옵션은 백그라운드 시간을 더 요청할 수 있으며 iOS가 진행률 카드를 표시할 수 있습니다. 시간이 만료되면 Flapse로 돌아올 때 렌더링이 다시 시작됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standaard verschijnt er geen systeemkaart. Deze optie kan extra achtergrondtijd aanvragen; iOS kan dan een voortgangskaart tonen. Als de tijd verloopt, start de render opnieuw zodra je terugkeert naar Flapse."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Domyślnie nie pojawia się karta systemowa. Ta opcja może poprosić o więcej czasu w tle, a iOS może wyświetlić kartę postępu. Jeśli czas upłynie, renderowanie zacznie się od nowa po powrocie do Flapse."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por padrão, nenhum cartão do sistema é exibido. Esta opção pode solicitar mais tempo em segundo plano e o iOS pode exibir um cartão de progresso. Se o tempo acabar, a renderização recomeça ao voltar ao Flapse."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По умолчанию системная карточка не появляется. Эта настройка может запросить больше времени в фоне, а iOS может показать карточку прогресса. Если время истечёт, рендеринг начнётся заново при возвращении в Flapse."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Som standard visas inget systemkort. Det här alternativet kan begära mer tid i bakgrunden och iOS kan visa ett förloppskort. Om tiden tar slut startas renderingen om när du återvänder till Flapse."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตามค่าเริ่มต้นจะไม่แสดงการ์ดระบบ ตัวเลือกนี้อาจขอเวลาในเบื้องหลังเพิ่ม และ iOS อาจแสดงการ์ดความคืบหน้า หากหมดเวลา การเรนเดอร์จะเริ่มใหม่เมื่อกลับเข้า Flapse"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mặc định không hiển thị thẻ hệ thống. Tùy chọn này có thể yêu cầu thêm thời gian chạy nền và iOS có thể hiện thẻ tiến trình. Nếu hết thời gian, quá trình kết xuất sẽ bắt đầu lại khi bạn quay về Flapse."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认不显示系统卡片。此选项可申请更长的后台时间，iOS 可能显示进度卡片。如果超时，返回 Flapse 后会重新开始渲染。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預設不顯示系統卡片。此選項可要求延長背景處理時間，iOS 可能顯示進度卡片。若逾時，返回 Flapse 後將重新開始算圖。"
-          }
-        }
-      }
-    },
-    "iCloud tercihini uygulamak için Flapse'i kapatıp yeniden aç." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أغلق Flapse وأعد فتحه لتطبيق إعداد iCloud."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schließe Flapse und öffne die App erneut, um die iCloud-Einstellung anzuwenden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close and reopen Flapse to apply your iCloud preference."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cierra y vuelve a abrir Flapse para aplicar la preferencia de iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermez puis rouvrez Flapse pour appliquer votre préférence iCloud."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud की पसंद लागू करने के लिए Flapse बंद करके फिर खोलें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutup dan buka kembali Flapse untuk menerapkan pengaturan iCloud."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiudi e riapri Flapse per applicare la preferenza iCloud."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloudの設定を適用するにはFlapseを閉じて開き直してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 설정을 적용하려면 Flapse를 닫았다가 다시 여세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sluit Flapse en open de app opnieuw om je iCloud-voorkeur toe te passen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zamknij i otwórz ponownie Flapse, aby zastosować ustawienie iCloud."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feche e reabra o Flapse para aplicar a preferência do iCloud."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Закройте и снова откройте Flapse, чтобы применить настройку iCloud."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stäng och öppna Flapse igen för att tillämpa iCloud-inställningen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปิดแล้วเปิด Flapse ใหม่เพื่อใช้การตั้งค่า iCloud"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đóng và mở lại Flapse để áp dụng tùy chọn iCloud."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭并重新打开 Flapse 以应用 iCloud 设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉並重新開啟 Flapse，以套用 iCloud 設定。"
-          }
-        }
-      }
-    },
-    "iCloud deposu yapılandırıldı; bu, eşitlemenin tamamlandığı anlamına gelmez." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم إعداد مساحة iCloud، لكن هذا لا يعني اكتمال المزامنة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der iCloud-Speicher ist eingerichtet. Das bedeutet nicht, dass die Synchronisierung abgeschlossen ist."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud storage is configured. This does not mean syncing has finished."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El almacenamiento de iCloud está configurado, pero eso no significa que la sincronización haya terminado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le stockage iCloud est configuré. Cela ne signifie pas que la synchronisation est terminée."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud स्टोरेज सेट है। इसका मतलब यह नहीं कि सिंक पूरा हो गया है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Penyimpanan iCloud telah dikonfigurasi. Ini tidak berarti sinkronisasi telah selesai."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo spazio iCloud è configurato. Questo non significa che la sincronizzazione sia terminata."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloudストレージは設定済みです。同期が完了したことを示すものではありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 저장 공간이 구성되었습니다. 동기화가 완료되었다는 뜻은 아닙니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud-opslag is geconfigureerd. Dat betekent niet dat de synchronisatie is voltooid."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pamięć iCloud jest skonfigurowana. Nie oznacza to zakończenia synchronizacji."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O armazenamento no iCloud está configurado. Isso não significa que a sincronização terminou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хранилище iCloud настроено. Это не означает, что синхронизация завершена."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud-lagringen är konfigurerad. Det betyder inte att synkningen är klar."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตั้งค่าพื้นที่จัดเก็บ iCloud แล้ว แต่ไม่ได้หมายความว่าซิงค์เสร็จแล้ว"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã cấu hình bộ nhớ iCloud. Điều này không có nghĩa là quá trình đồng bộ đã hoàn tất."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 存储已配置，但不表示同步已完成。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 儲存空間已設定，但不代表同步已完成。"
-          }
-        }
-      }
-    },
-    "Kişisel iCloud eşitlemesi bu açılışta etkin değil." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المزامنة الشخصية مع iCloud غير نشطة في هذه الجلسة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die private iCloud-Synchronisierung ist in dieser Sitzung nicht aktiv."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personal iCloud sync is not active in this session."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sincronización personal de iCloud no está activa en esta sesión."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La synchronisation iCloud personnelle est inactive pour cette session."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस सत्र में व्यक्तिगत iCloud सिंक चालू नहीं है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sinkronisasi iCloud pribadi tidak aktif dalam sesi ini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sincronizzazione iCloud personale non è attiva in questa sessione."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このセッションでは個人のiCloud同期は有効ではありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 세션에서는 개인 iCloud 동기화가 활성화되어 있지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Persoonlijke iCloud-synchronisatie is niet actief in deze sessie."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prywatna synchronizacja iCloud jest nieaktywna w tej sesji."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A sincronização pessoal do iCloud não está ativa nesta sessão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В этом сеансе личная синхронизация iCloud не активна."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personlig iCloud-synkning är inte aktiv under den här sessionen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การซิงค์ iCloud ส่วนตัวยังไม่ทำงานในเซสชันนี้"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồng bộ iCloud cá nhân không hoạt động trong phiên này."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此会话未启用个人 iCloud 同步。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此工作階段未啟用個人 iCloud 同步。"
           }
         }
       }
@@ -56192,6 +55484,124 @@
         }
       }
     },
+    "Top bazı karelerde güvenle bulunamadı. Bu kareleri tek tek ayarlayabilirsin." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحديد الكرة بثقة في بعض الإطارات. يمكنك ضبطها كلًا على حدة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einigen Bildern wurde der Ball nicht sicher erkannt. Du kannst sie einzeln ausrichten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ball couldn’t be identified in some frames. You can adjust those frames individually."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo identificar el balón en algunos fotogramas. Puedes ajustarlos por separado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le ballon n’a pas été identifié avec certitude sur certaines images. Tu peux les ajuster une par une."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ फ़्रेम में गेंद की पहचान नहीं हो सकी। आप उन्हें अलग-अलग समायोजित कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bola tidak dapat dipastikan pada beberapa bingkai. Kamu bisa menyesuaikannya satu per satu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In alcuni fotogrammi la palla non è stata riconosciuta con certezza. Puoi regolarli singolarmente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のフレームでボールを特定できませんでした。個別に調整できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 프레임에서 공을 찾지 못했습니다. 해당 프레임을 개별적으로 조정할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bal kon in enkele frames niet worden herkend. Je kunt die frames apart aanpassen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W niektórych klatkach nie udało się rozpoznać piłki. Możesz dopasować je pojedynczo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível identificar a bola em alguns quadros. Você pode ajustá-los individualmente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В некоторых кадрах не удалось уверенно найти мяч. Их можно настроить по отдельности."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bollen kunde inte identifieras i vissa bildrutor. Du kan justera dem var för sig."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบลูกบอลอย่างมั่นใจในบางเฟรม คุณปรับเฟรมเหล่านั้นทีละเฟรมได้"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể xác định bóng trong một số khung hình. Bạn có thể chỉnh từng khung riêng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分帧未能可靠识别球。你可以逐帧调整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分影格未能可靠辨識球。你可以逐格調整。"
+          }
+        }
+      }
+    },
     "Toplam çekim" : {
       "localizations" : {
         "ar" : {
@@ -56542,6 +55952,242 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "總幀數"
+          }
+        }
+      }
+    },
+    "Toplu Sporlar" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رياضات الكرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ballsport"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ball Sports"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deportes de balón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports de balle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेंद वाले खेल"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olahraga bola"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport con la palla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "球技"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구기 스포츠"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balsporten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sporty z piłką"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportes com bola"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игры с мячом"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bollsporter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กีฬาที่ใช้ลูกบอล"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thể thao bóng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "球类运动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "球類運動"
+          }
+        }
+      }
+    },
+    "Topu ortala, sonra çemberi topun kenarına getir." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وسّط الكرة، ثم اضبط الدائرة لتطابق حافتها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zentriere den Ball und passe den Kreis an seinen Rand an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center the ball, then resize the circle to fit its edge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centra el balón y ajusta el círculo a su borde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre le ballon, puis ajuste le cercle à son contour."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेंद को बीच में रखें, फिर वृत्त को उसके किनारे तक समायोजित करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posisikan bola di tengah, lalu sesuaikan lingkaran dengan tepinya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centra la palla e adatta il cerchio al suo bordo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボールを中央に合わせ、円をボールの輪郭に合わせてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공을 중앙에 놓고 원을 공의 가장자리에 맞추세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centreer de bal en pas de cirkel aan de rand aan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyśrodkuj piłkę i dopasuj okrąg do jej krawędzi."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centralize a bola e ajuste o círculo à borda."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поместите мяч в центр и подгоните круг под его контур."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centrera bollen och anpassa cirkeln till dess kant."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จัดลูกบอลให้อยู่กลางภาพ แล้วปรับวงกลมให้พอดีกับขอบลูกบอล"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt bóng vào giữa rồi chỉnh vòng tròn khớp với mép bóng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将球移到画面中央，再调整圆圈使其贴合球的边缘。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將球移到畫面中央，再調整圓圈使其貼合球的邊緣。"
           }
         }
       }
@@ -58109,6 +57755,124 @@
         }
       }
     },
+    "Uzun arka plan işlemleri" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المهام الطويلة في الخلفية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Hintergrundaufgaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long background renders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renderizado prolongado en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendus longs en arrière-plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैकग्राउंड में लंबे रेंडर"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Render lama di latar belakang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Render lunghi in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長時間のバックグラウンド処理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "긴 백그라운드 렌더링"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange renders op de achtergrond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Długie renderowanie w tle"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renderizações longas em segundo plano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Долгий рендеринг в фоне"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Långa renderingar i bakgrunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรนเดอร์นานในเบื้องหลัง"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết xuất lâu trong nền"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长时间后台渲染"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長時間背景算圖"
+          }
+        }
+      }
+    },
     "Var" : {
       "localizations" : {
         "ar" : {
@@ -58342,6 +58106,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將現有照片轉換為縮時攝影"
+          }
+        }
+      }
+    },
+    "Varsayılan olarak sistem kartı gösterilmez. Bu seçenek uzun timelapse'lere daha fazla arka plan süresi isteyebilir; iOS bir ilerleme kartı gösterebilir. Süre dolarsa Flapse'e döndüğünde işlem yeniden başlar." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تظهر بطاقة النظام افتراضيًا. قد يطلب هذا الخيار وقتًا أطول في الخلفية وقد يعرض iOS بطاقة تقدّم. إذا انتهت المهلة، تبدأ العملية من جديد عند العودة إلى Flapse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardmäßig erscheint keine Systemkarte. Diese Option kann mehr Hintergrundzeit anfordern; iOS kann eine Fortschrittskarte anzeigen. Läuft die Zeit ab, startet der Vorgang bei der Rückkehr zu Flapse neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By default, no system progress card appears. This option can request more background time for long timelapses, and iOS may show a progress card. If time runs out, rendering restarts when you return to Flapse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por defecto no se muestra ninguna tarjeta del sistema. Esta opción puede solicitar más tiempo en segundo plano; iOS puede mostrar una tarjeta de progreso. Si se agota el tiempo, el renderizado vuelve a empezar al regresar a Flapse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut, aucune carte système ne s’affiche. Cette option peut demander plus de temps en arrière-plan et iOS peut afficher une carte de progression. À l’expiration du délai, le rendu redémarre au retour dans Flapse."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट रूप से सिस्टम कार्ड नहीं दिखता। यह विकल्प बैकग्राउंड में ज़्यादा समय माँग सकता है और iOS प्रगति कार्ड दिखा सकता है। समय खत्म होने पर Flapse में लौटते ही रेंडर फिर शुरू होता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secara default, kartu sistem tidak muncul. Opsi ini dapat meminta waktu tambahan di latar belakang dan iOS dapat menampilkan kartu progres. Jika waktu habis, render dimulai ulang saat kembali ke Flapse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per impostazione predefinita non compare alcuna scheda di sistema. Questa opzione può richiedere più tempo in background e iOS può mostrare una scheda di avanzamento. Allo scadere del tempo, il rendering riparte quando torni in Flapse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常はシステムカードを表示しません。この設定をオンにするとバックグラウンド処理時間を延長できる場合があり、iOSが進行状況カードを表示することがあります。時間切れになった場合は、Flapseに戻ると処理を再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본적으로 시스템 카드는 표시되지 않습니다. 이 옵션은 백그라운드 시간을 더 요청할 수 있으며 iOS가 진행률 카드를 표시할 수 있습니다. 시간이 만료되면 Flapse로 돌아올 때 렌더링이 다시 시작됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaard verschijnt er geen systeemkaart. Deze optie kan extra achtergrondtijd aanvragen; iOS kan dan een voortgangskaart tonen. Als de tijd verloopt, start de render opnieuw zodra je terugkeert naar Flapse."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślnie nie pojawia się karta systemowa. Ta opcja może poprosić o więcej czasu w tle, a iOS może wyświetlić kartę postępu. Jeśli czas upłynie, renderowanie zacznie się od nowa po powrocie do Flapse."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por padrão, nenhum cartão do sistema é exibido. Esta opção pode solicitar mais tempo em segundo plano e o iOS pode exibir um cartão de progresso. Se o tempo acabar, a renderização recomeça ao voltar ao Flapse."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию системная карточка не появляется. Эта настройка может запросить больше времени в фоне, а iOS может показать карточку прогресса. Если время истечёт, рендеринг начнётся заново при возвращении в Flapse."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Som standard visas inget systemkort. Det här alternativet kan begära mer tid i bakgrunden och iOS kan visa ett förloppskort. Om tiden tar slut startas renderingen om när du återvänder till Flapse."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตามค่าเริ่มต้นจะไม่แสดงการ์ดระบบ ตัวเลือกนี้อาจขอเวลาในเบื้องหลังเพิ่ม และ iOS อาจแสดงการ์ดความคืบหน้า หากหมดเวลา การเรนเดอร์จะเริ่มใหม่เมื่อกลับเข้า Flapse"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định không hiển thị thẻ hệ thống. Tùy chọn này có thể yêu cầu thêm thời gian chạy nền và iOS có thể hiện thẻ tiến trình. Nếu hết thời gian, quá trình kết xuất sẽ bắt đầu lại khi bạn quay về Flapse."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认不显示系统卡片。此选项可申请更长的后台时间，iOS 可能显示进度卡片。如果超时，返回 Flapse 后会重新开始渲染。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設不顯示系統卡片。此選項可要求延長背景處理時間，iOS 可能顯示進度卡片。若逾時，返回 Flapse 後將重新開始算圖。"
           }
         }
       }

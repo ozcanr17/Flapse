@@ -114,6 +114,7 @@ struct TimelapseExportSheet: View {
                     ManualAlignView(
                         imagesData: frames.map(\.imageData),
                         ratio: aspect.ratio,
+                        subject: alignmentSubject,
                         manuals: $manuals
                     ) {
                         isStale = true
@@ -911,6 +912,7 @@ private enum AlignMode: String, CaseIterable, Identifiable {
 private struct ManualAlignView: View {
     let imagesData: [Data]
     var ratio: CGFloat = 3.0 / 4.0
+    let subject: AlignmentSubject
     @Binding var manuals: [ManualAlignment]
     let onDone: () -> Void
 
@@ -918,11 +920,16 @@ private struct ManualAlignView: View {
     @Environment(\.theme) private var theme
     @State private var index = 0
     @State private var uiImage: UIImage?
+    @State private var loadedIndex: Int?
     @State private var dragStart: CGPoint?
     @State private var pinchStartZoom: CGFloat?
     @State private var rotationStart: Double?
     @State private var isApplyingToAll = false
     @State private var applyToAllTask: Task<Void, Never>?
+    @State private var unmatchedCount = 0
+
+    private var isBall: Bool { subject == .ball }
+    private var diameter: CGFloat { manual.targetDiameter ?? SportsBallLayout.outputDiameterFraction }
 
     private var manual: ManualAlignment {
         get { manuals.indices.contains(index) ? manuals[index] : ManualAlignment(center: CGPoint(x: 0.5, y: 0.5), zoom: 1) }
@@ -932,14 +939,15 @@ private struct ManualAlignView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                Text("Fotoğrafı sürükleyerek özneyi ortala; her kareyi ayrı ayrı hizalayabilirsin")
+                Text(isBall ? String(localized: "Topu ortala, sonra çemberi topun kenarına getir.", bundle: .appLanguage)
+                    : String(localized: "Fotoğrafı sürükleyerek özneyi ortala; her kareyi ayrı ayrı hizalayabilirsin", bundle: .appLanguage))
                     .font(Theme.caption(13))
                     .foregroundStyle(theme.inkMuted)
 
                 GeometryReader { geo in
                     ZStack {
                         Color.black
-                        if let uiImage {
+                        if let uiImage, loadedIndex == index {
                             let disp = displaySize(image: uiImage.size, container: geo.size)
                             let point = CGPoint(x: manual.center.x * disp.width, y: manual.center.y * disp.height)
                             ZStack {
@@ -953,18 +961,34 @@ private struct ManualAlignView: View {
                             }
                             .rotationEffect(.degrees(manual.rotation))
                         }
-                        ThirdsReticle()
+                        if isBall, let uiImage, loadedIndex == index {
+                            let disp = displaySize(image: uiImage.size, container: geo.size)
+                            let size = min(disp.width, disp.height) * diameter
+                            Circle()
+                                .strokeBorder(.black.opacity(0.7), lineWidth: 5)
+                                .overlay { Circle().strokeBorder(.white, lineWidth: 2) }
+                                .frame(width: size, height: size)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        } else {
+                            ThirdsReticle()
+                        }
                     }
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture()
                             .onChanged { value in
-                                guard let uiImage else { return }
+                                guard let uiImage, loadedIndex == index else { return }
                                 let disp = displaySize(image: uiImage.size, container: geo.size)
-                                if dragStart == nil { dragStart = manual.center }
+                                if dragStart == nil {
+                                    dragStart = manual.center
+                                    if isBall { manual.targetDiameter = diameter }
+                                }
                                 let start = dragStart ?? manual.center
-                                let nx = start.x - value.translation.width / max(disp.width, 1)
-                                let ny = start.y - value.translation.height / max(disp.height, 1)
+                                let shift = CGPoint(x: value.translation.width, y: value.translation.height)
+                                    .applying(CGAffineTransform(rotationAngle: -manual.rotation * .pi / 180))
+                                let nx = start.x - shift.x / max(disp.width, 1)
+                                let ny = start.y - shift.y / max(disp.height, 1)
                                 manual.center = CGPoint(x: min(max(nx, 0), 1), y: min(max(ny, 0), 1))
                             }
                             .onEnded { _ in dragStart = nil }
@@ -972,6 +996,12 @@ private struct ManualAlignView: View {
                     .simultaneousGesture(
                         MagnificationGesture()
                             .onChanged { value in
+                                if isBall {
+                                    if pinchStartZoom == nil { pinchStartZoom = diameter }
+                                    let range = SportsBallLayout.selectableDiameter
+                                    manual.targetDiameter = min(max((pinchStartZoom ?? diameter) * value, range.lowerBound), range.upperBound)
+                                    return
+                                }
                                 if pinchStartZoom == nil { pinchStartZoom = manual.zoom }
                                 let base = pinchStartZoom ?? manual.zoom
                                 manual.zoom = min(max(base * value, 0.5), 3)
@@ -996,11 +1026,22 @@ private struct ManualAlignView: View {
                         .strokeBorder(theme.inkMuted.opacity(0.3), lineWidth: 1)
                 )
 
-                HStack(spacing: 12) {
-                    Image(systemName: "minus.magnifyingglass").foregroundStyle(theme.inkMuted)
-                    Slider(value: Binding(get: { Double(manual.zoom) }, set: { manual.zoom = CGFloat($0) }), in: 0.5...3)
-                        .tint(theme.accent)
-                    Image(systemName: "plus.magnifyingglass").foregroundStyle(theme.inkMuted)
+                if isBall {
+                    LabeledContent {
+                        Slider(value: Binding(get: { Double(diameter) }, set: { manual.targetDiameter = CGFloat($0) }),
+                               in: SportsBallLayout.selectableDiameter)
+                            .tint(theme.accent)
+                            .accessibilityLabel(Text("Çember Boyutu"))
+                    } label: {
+                        Text("Çember Boyutu").font(Theme.caption(13))
+                    }
+                } else {
+                    HStack(spacing: 12) {
+                        Image(systemName: "minus.magnifyingglass").foregroundStyle(theme.inkMuted)
+                        Slider(value: Binding(get: { Double(manual.zoom) }, set: { manual.zoom = CGFloat($0) }), in: 0.5...3)
+                            .tint(theme.accent)
+                        Image(systemName: "plus.magnifyingglass").foregroundStyle(theme.inkMuted)
+                    }
                 }
 
                 HStack(spacing: 14) {
@@ -1038,21 +1079,30 @@ private struct ManualAlignView: View {
                         let selected = manual
                         let referenceIndex = index
                         let frames = imagesData
+                        let subject = subject
+                        unmatchedCount = 0
                         isApplyingToAll = true
                         applyToAllTask = Task {
-                            let matches = await Task.detached(priority: .userInitiated) {
+                            let matching = Task.detached(priority: .userInitiated) {
                                 FrameAligner.manualAlignmentMatches(
                                     frames: frames,
                                     referenceIndex: referenceIndex,
-                                    selected: selected
+                                    selected: selected,
+                                    subject: subject
                                 )
-                            }.value
+                            }
+                            let matches = await withTaskCancellationHandler {
+                                await matching.value
+                            } onCancel: {
+                                matching.cancel()
+                            }
                             guard !Task.isCancelled else { return }
                             for matchIndex in manuals.indices {
                                 if matches.indices.contains(matchIndex), let match = matches[matchIndex] {
                                     manuals[matchIndex] = match
                                 }
                             }
+                            if isBall { unmatchedCount = matches.filter { $0 == nil }.count }
                             isApplyingToAll = false
                         }
                     } label: {
@@ -1066,7 +1116,14 @@ private struct ManualAlignView: View {
                     .font(Theme.caption(13))
                     .buttonStyle(.bordered)
                     .tint(theme.accent)
-                    .disabled(isApplyingToAll || imagesData.count < 2)
+                    .disabled(isApplyingToAll || loadedIndex != index || imagesData.count < 2
+                        || (isBall && manual.targetDiameter == nil))
+                }
+
+                if unmatchedCount > 0 {
+                    Text("Top bazı karelerde güvenle bulunamadı. Bu kareleri tek tek ayarlayabilirsin.")
+                        .font(Theme.caption(12))
+                        .foregroundStyle(theme.inkMuted)
                 }
 
                 HStack(spacing: 12) {
@@ -1079,6 +1136,7 @@ private struct ManualAlignView: View {
                     Image(systemName: "rotate.right").foregroundStyle(theme.inkMuted)
                 }
             }
+            .disabled(isApplyingToAll)
             .padding(20)
             .background(theme.canvas)
             .navigationTitle("Manuel Hizalama")
@@ -1089,12 +1147,17 @@ private struct ManualAlignView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Uygula") { dismiss(); onDone() }.fontWeight(.bold)
+                        .disabled(isApplyingToAll)
                 }
             }
         }
         .task(id: index) {
             guard imagesData.indices.contains(index) else { return }
-            uiImage = await ImageDownsampler.image(from: imagesData[index], maxPixelSize: 1400)
+            let requestedIndex = index
+            let image = await ImageDownsampler.image(from: imagesData[requestedIndex], maxPixelSize: 1400)
+            guard !Task.isCancelled, index == requestedIndex else { return }
+            uiImage = image
+            loadedIndex = image != nil ? requestedIndex : nil
         }
         .onDisappear {
             applyToAllTask?.cancel()
@@ -1106,7 +1169,8 @@ private struct ManualAlignView: View {
     /// manualRect ile aynı mantık, böylece önizleme birebir çıktıyı gösterir.
     private func displaySize(image: CGSize, container: CGSize) -> CGSize {
         let fill = max(container.width / max(image.width, 1), container.height / max(image.height, 1))
-        let scale = fill * max(manual.zoom, 0.2)
+        let scale = isBall ? min(container.width / max(image.width, 1), container.height / max(image.height, 1))
+            : fill * max(manual.zoom, 0.2)
         return CGSize(width: image.width * scale, height: image.height * scale)
     }
 }

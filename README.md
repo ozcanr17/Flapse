@@ -5,13 +5,15 @@
 Flapse is a native iOS app for building day-by-day "progress" timelapses — a beard, a child, a person, a plant, a fitness journey, a pregnancy, a daily outfit. You take one aligned photo per day (or on your own cadence), the app keeps you on streak, and turns your frames into a polished, music-backed video.
 
 - **Platform:** iOS 17.0+ (iPhone & iPad) · widget extension + Live Activity included
-- **Stack:** Swift, SwiftUI, SwiftData, CloudKit, StoreKit 2, AVFoundation, Vision, WidgetKit, ActivityKit, Apple Foundation Models — no third-party dependencies
-- **Languages:** Turkish, English, German, Spanish, French, Portuguese, Hindi, Simplified Chinese, Japanese, Arabic, Russian, Korean — switchable in-app, live, no restart
+- **Stack:** Swift, SwiftUI, SwiftData, CloudKit, StoreKit 2, AVFoundation, Vision, Core ML, WidgetKit, ActivityKit, and Apple Foundation Models. Ball Sports uses an [on-device Core ML model](Flapse/Features/Export/YOLOv3Tiny-NOTICE.txt), without a third-party runtime SDK.
+- **Languages:** 20, switchable in-app without restarting. See the [list of store locales](docs/AppStoreLocalizations.md).
 - **Bundle ID:** `rozcan.Flapse` · **Version:** 1.0 (1)
 
 ---
 
 ## App Tour
+
+For contributors: open the repository root and read [AGENTS.md](AGENTS.md). [PROJECT.md](PROJECT.md) points to the shortest relevant checks; [DESIGN.md](DESIGN.md) records UI conventions. Use only the applicable installed skill and keep one canonical set of instructions and release notes.
 
 ### Welcome & first launch
 A restrained onboarding screen introduces the core loop — smart alignment, cadence reminders, one-tap timelapse — with a privacy note ("your photos stay on your device"). The app opens in the phone's system language automatically, and ProMotion displays run the full 120 Hz.
@@ -32,10 +34,12 @@ Each project is a full-bleed photo card showing its latest frame, title, frame c
 
 Sign in with Apple is optional: people can create a project without a Flapse sign-in. iCloud features use the device’s iCloud account separately.
 
-**Categories:** Me, Person, Child, Plant, Hair & Beard, Pet, Fitness, Pregnancy, Baby, Outfit, Couple Mode (Pro), Other — each with its own accent color and icon.
+**Categories:** Me, Person, Child, Plant, Hair & Beard, Pet, Fitness, Pregnancy, Baby, Outfit, Home & Décor, Ball Sports, Couple Mode (Pro), Video, and Other.
 
-### Camera — smart-aligned capture
-The capture screen overlays your **previous frame as a translucent guide** so every photo lines up. Couple-mode projects show a split guide for two people. During export, on-device Vision matching keeps the same two people on their reference sides by mirroring confidently swapped frames before group alignment. Location (optional) tags each frame with the place it was taken. After a capture, milestone toasts celebrate round numbers ("100. kare! 🎉", "30 gün seri! 🔥").
+In Ball Sports photo projects, Smart Alignment centers a recognized ball and targets a consistent diameter. For frames that need manual correction, center the ball and fit the adjustable circle to its edge. This affects video framing, not the saved originals. Uncertain frames retain their normal framing.
+
+### Camera
+The capture screen has a fixed center crosshair for framing. Automatic photo alignment runs in Timelapse Studio during video generation. In Couple Mode, the export can mirror a confidently swapped pair before group alignment. Optional location tags and capture milestones are supported.
 
 **Auto-sorting (Pro):** shoot from the tab bar without picking a project. After the shutter you first **review the photo** (use / retake / cancel). Vision then suggests a project — face-crop signatures learn from previous photos using the top three nearest matches — and **always asks for confirmation** with the photo attached: accept the suggestion, or pick/create another project.
 
@@ -52,15 +56,15 @@ Tap *Create Timelapse* and the studio opens with a live preview that resizes to 
 | **Speed** | slider 0.25×–3× |
 | **Zoom** | slider 0.5×–2×, scaled around center |
 | **Aspect** | 3:4 · 9:16 · 9:18 · 1:1 · 4:3 · 16:9 |
-| **Music** | off · 8 bundled royalty-free moods · any audio file from Files (Pro) |
-| **Beat sync** | exactly one photo cut lands on each beat; bundled tracks use exact grids, while imported songs use onset detection with tempo-estimation fallback |
+| **Music (Pro)** | off · built-in tracks · import a supported audio file from Files |
+| **Beat sync (Pro)** | arrange photo cuts around detected beats and refine the timing in the rhythm timeline |
 | **Transition** | cut · smooth eased crossfade · **Fluid (AI, Pro)** — Vision optical-flow morphing that warps faces and scenes between frames |
 | **Alignment** | **Smart is on by default for everyone** (eye-locked face tracking, torso pose for fitness/outfit, belly for pregnancy, group for couples, saliency fallback) · off · **Manual per-photo (Pro)** — page through every frame, drag / pinch-zoom / two-finger-rotate each one, or Apply to All |
 | **Overlays** | date stamp, custom note, corner positions; free tier carries the FLAPSE mark |
 
-Aspect-ratio bars are filled with a **content-aware mirrored edge extension** (never black bars). Every video ends with a 3-second outro replicating the launch animation, now with the journey length ("90 days of change") and a **"Made with Flapse" QR end-card** linking to the app site.
+Framing can use a soft edge extension. Exports can end with a short Flapse outro with the journey length and a QR code linking to the app site.
 
-**Background rendering + Dynamic Island:** rendering continues if you leave the screen or the app. A **Live Activity** shows the real app logo on the island's left and a progress ring on the right; when the video is ready the island expands with a "Timelapse ready" alert. Renders also appear as tappable rows in Projects and Saved.
+**Render progress:** the Studio shows progress inline. You can leave the Studio and reopen a render from Projects. Optional long-background rendering depends on system support and settings.
 
 After rendering: share, save to Photos, **save in-app to the Saved library**, and (on Apple Intelligence devices) an **on-device AI caption** ready to copy.
 
@@ -68,7 +72,7 @@ After rendering: share, save to Photos, **save in-app to the Saved library**, an
 Finished timelapses can be stored inside the app: a poster grid with durations, full-screen playback (AVPlayerViewController with native fullscreen), share / save-to-Photos / delete via context menu. In-progress renders and ready-but-unsaved videos are listed at the top so nothing gets lost.
 
 ### Capture Together (Pro)
-Invite anyone by link: the share sheet sends a localized invitation message plus an iCloud link. The invitee taps it, the shared project downloads **with all previous photos**, and both people contribute frames to the same story. Storage lives in the owner's iCloud; nothing touches third-party servers.
+Capture Together uses CloudKit to let invited participants contribute photo frames to a shared project. Production permissions and the two-account flow must be reverified on the release build before promoting the feature.
 
 ### Recently Deleted
 Deleted projects and individual photos rest in a Settings trash for 30 days; deleted saved timelapses for **7 days** — all with per-item restore or immediate permanent deletion.
@@ -77,7 +81,7 @@ Deleted projects and individual photos rest in a Settings trash for 30 days; del
 Projects and saved timelapses can be hidden from their context menus. Hidden content is removed from Home, Projects, Saved, widgets, reminders and quick capture, and is available under Settings only after Face ID, Touch ID or the device passcode succeeds. The vault locks again whenever Flapse leaves the foreground.
 
 ### Settings
-Membership (paywall/restore) · Account (Sign in with Apple) · feature toggles (smart alignment default, iCloud backup) · **iCloud Status panel** (sign-in, iCloud account, backup, cloud-vs-local store — green/orange dots) · Theme gallery (7 themes) · **App language picker** (globe icon, instant switch) · Recently Deleted · reminders with hour picker · stats · welcome replay · camera permissions.
+Membership (paywall/restore) · Account (Sign in with Apple) · feature toggles (smart alignment default, iCloud backup) · **iCloud Status panel** (sign-in, iCloud account, backup, cloud-vs-local store) · Theme gallery · **App language picker** (globe icon, instant switch) · Recently Deleted · reminders with hour picker · stats · welcome replay · camera permissions.
 
 ### Notifications & reminders
 Daily reminders arrive **with yesterday's photo attached** and a day-numbered title ("Day 41 — keep going"), scheduled per project cadence at your chosen hour.

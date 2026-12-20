@@ -5,7 +5,7 @@ import AVFoundation
 
 /// Kamera akışını GERÇEK DONANIM OLMADAN test ediyoruz: donanım protokol arkasında
 /// olduğu için, sahte bir kamera "çektiği" sabit veriyi döndürür ve akışı saniyenin
-/// altında doğrularız. Ghost ve referans noktası mantığını da burada test ediyoruz.
+/// altında doğrularız. Referans noktası mantığını da burada test ediyoruz.
 @MainActor
 final class CameraCaptureViewModelTests: XCTestCase {
 
@@ -186,16 +186,6 @@ final class CameraCaptureViewModelTests: XCTestCase {
         XCTAssertTrue(repository.addedEntries.isEmpty)
         XCTAssertEqual(repository.replacedEntryIDs, [entry.id])
         XCTAssertEqual(repository.lastReplacedData, Data([0xCC]))
-    }
-
-    func test_yenidenCekim_ghostOlarakKendiFotografiniGosterir() {
-        let entry = Entry(imageData: Data([0x07]))
-        let project = Project(title: "Sakal", category: .hairAndBeard, cadence: .daily)
-        let viewModel = CameraCaptureViewModel(
-            camera: FakeCamera(), repository: FakeRepository(), project: project, retakeEntry: entry
-        )
-
-        XCTAssertEqual(viewModel.ghostImageData, Data([0x07]))
     }
 
     // MARK: - Basılı tutarak video
@@ -528,31 +518,4 @@ final class CameraCaptureViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.referenceAnchor, NormalizedPoint(x: 0.3, y: 0.6))
     }
 
-    // MARK: - Ghost mantığı
-
-    func test_ghostImageData_enYeniCekiminFotografidir() throws {
-        let container = AppModelContainer.makeInMemory()
-        defer { withExtendedLifetime(container) {} }
-        let context = container.mainContext
-        let project = Project(title: "Sakal", category: .hairAndBeard, cadence: .daily)
-        context.insert(project)
-
-        let eski = Entry(capturedAt: date(2026, 6, 1), imageData: Data([0x01]))
-        eski.project = project
-        context.insert(eski)
-
-        let yeni = Entry(capturedAt: date(2026, 6, 10), imageData: Data([0x02]))
-        yeni.project = project
-        context.insert(yeni)
-        try context.save()
-
-        let viewModel = makeViewModel(camera: FakeCamera(), repository: FakeRepository(), project: project)
-
-        XCTAssertEqual(viewModel.ghostImageData, Data([0x02]))   // en yeni çekim
-    }
-
-    func test_hicCekimYoksa_ghostYoktur() {
-        let viewModel = makeViewModel(camera: FakeCamera(), repository: FakeRepository())
-        XCTAssertNil(viewModel.ghostImageData)
-    }
 }

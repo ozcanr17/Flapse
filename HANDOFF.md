@@ -1,5 +1,15 @@
 # HANDOFF — Flapse iOS App
 
+## Current handoff — 2026-12-20
+
+- Start with [PROJECT.md](PROJECT.md), [QA/HANDOFF.md](QA/HANDOFF.md), and the latest dated evidence. The notes below are historical, not release certification.
+- Last verified TestFlight upload: `1.0 (26.12.20)`. Upload, processing, internal-group assignment, and App Review are separate states.
+- CloudKit Production rollout is not release-cleared: resolve and verify the feedback record's world-read permissions before deploying the Development schema. Test sharing using two distinct iCloud accounts.
+- The latest user instruction explicitly leaves the current TestFlight build in place. Continue Sports alignment work locally; no distribution, production changes, or App Review. Keep the supplied reel and its extracted media out of Git and app targets.
+- Ball Sports passed the local Release build, 65 selected unit/integration tests, and 2 UI journeys. [Qualification notes](QA/reports/SPORTS_ALIGNMENT_20261220.md) document the real-image inputs, MP4 checks and remaining device coverage.
+- Marketing: [regional pricing hypotheses and poster plan](docs/AppStoreListing.md#launch-strategy) and [20 locale drafts](docs/AppStoreLocalizations.md). Nothing was entered in App Store Connect.
+- Store copy audit: the camera shows a center crosshair, not a previous-photo overlay. Smart Alignment runs at video creation. The welcome copy and store drafts now describe this distinction; old Pro screenshots are archived. No Store Connect or TestFlight updates were requested for this follow-up.
+
 **2026-12-05 qualification update:** start with [QA/HANDOFF.md](QA/HANDOFF.md) and
 [QA release currently evaluated](QA/reports/FINAL_RELEASE_REPORT.md). The dated
 August build/signing evidence below does not certify the current candidate.
@@ -7,8 +17,7 @@ August build/signing evidence below does not certify the current candidate.
 Last updated: **2026-08-05 — App Store RC audit and export repair**.
 Written for a completely new session with no prior context.
 
-Historical sessions remain below for context. **Read "2026-08-05 App Store RC
-audit" first; it supersedes older test, signing, privacy and release-state claims.**
+Historical sessions remain below for context. Dated evidence above supersedes their release-state claims.
 
 ## 2026-08-05 follow-up — selectable folder / single-file project export
 

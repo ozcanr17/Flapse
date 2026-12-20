@@ -1,0 +1,12 @@
+YOLOv3-tiny, by Joseph Redmon and Ali Farhadi.
+Unmodified 8-bit Core ML conversion from Apple's Machine Learning Models catalog.
+https://developer.apple.com/machine-learning/models/
+https://ml-assets.apple.com/coreml/models/Image/ObjectDetection/YOLOv3Tiny/YOLOv3TinyInt8LUT.mlmodel
+SHA-256: cde8af2528d6eca1d1580fdd0f0147cb6613d40ba962656b5f683c65f571870e
+
+The model metadata links to the YOLO License, version 2, July 29, 2016,
+which dedicates Darknet to the public domain and permits unrestricted use:
+https://github.com/pjreddie/darknet/blob/master/LICENSE
+
+The network detects a generic sports-ball class. Flapse runs it on-device
+without sending project photos to an inference service.

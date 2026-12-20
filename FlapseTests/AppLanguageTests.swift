@@ -39,4 +39,21 @@ final class AppLanguageTests: XCTestCase {
             )
         }
     }
+
+    func testWelcomeAndProjectSuggestionCopyIsLocalizedInEveryLanguage() throws {
+        let keys = [
+            "Akıllı hizalama, video oluştururken kareleri eşleştirmeye yardımcı olur.",
+            "Flapse bir proje önerir, sen onaylarsın."
+        ]
+        for language in AppLanguage.allCases {
+            guard let code = language.localeIdentifier, code != "tr" else { continue }
+            let path = try XCTUnwrap(Bundle.main.path(forResource: code, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            for key in keys {
+                let translated = bundle.localizedString(forKey: key, value: "__missing__", table: nil)
+                XCTAssertNotEqual(translated, "__missing__", "\(code): \(key)")
+                XCTAssertNotEqual(translated, key, "\(code): unexpectedly fell back to Turkish")
+            }
+        }
+    }
 }

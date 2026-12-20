@@ -114,16 +114,15 @@ IPA'sı yalnız teknik kanıttır. Organizer'da yüklenen binary'nin sürümü *
 
 ### Ekran görüntüleri
 
-- ✅ iPhone seti: `AppStoreScreenshots/6.9-inch/tr/`
-  - 6 PNG, her biri 1320 × 2868, alfa yok.
-- ✅ iPad seti: `AppStoreScreenshots/13-inch/tr/`
-  - 4 PNG, her biri 2064 × 2752, alfa yok.
-- ✅ Ölçüler Apple'ın kabul ettiği güncel 6.9" iPhone ve 13" iPad ölçüleridir.
-- 🟡 iPhone ve iPad setlerini Türkçe lokalizasyona yükle.
+- iPhone aday seti: `AppStoreScreenshots/6.9-inch/tr/`
+  - 5 PNG, her biri 1320 × 2868, alfa yok.
+- iPad aday seti: `AppStoreScreenshots/13-inch/tr/`
+  - 3 PNG, her biri 2064 × 2752, alfa yok.
+- 🟡 Seçilen build ile aynı arayüzü gösterdiklerini kontrol et ve güncel [Apple ölçü tablosunu](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) esas al.
+- 🟡 Eski Pro ekranları arşivdedir: yükleme. Güncel ücret ve teklif doğrulanırsa yeni ekran al.
 - 🟡 İngilizce mağaza lokalizasyonu açılacaksa İngilizce ekran görüntüsü seti de önerilir;
   yoksa Apple uygun fallback görsellerini kullanabilir.
-- 🟡 Gerçek cihaz kamera/ghost overlay karesi pazarlama açısından faydalıdır ama mevcut
-  altı iPhone karesi gönderim için yeterlidir.
+- 🟡 İstenirse gerçek kameradaki merkez artısını gösteren bir kare ekle; kamera görseli zorunlu değildir.
 - 🟡 Ekran görüntülerinde gerçek kişi, gerçek e-posta, ev adresi veya özel konum kullanma.
 
 Önerilen iPhone sırası:
@@ -133,7 +132,6 @@ IPA'sı yalnız teknik kanıttır. Organizer'da yüklenen binary'nin sürümü *
 3. `03-Proje-Detayi.png`
 4. `04-Timelapse-Studyo.png`
 5. `05-Kaydedilenler.png`
-6. `06-Flapse-Pro.png`
 
 ---
 

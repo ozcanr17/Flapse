@@ -18,6 +18,7 @@ enum ProjectCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     case baby
     case outfit
     case interiorDecor = "interior_decor"
+    case sports
     case coupleMode = "capture_together"
     case video
     case other
@@ -38,6 +39,7 @@ enum ProjectCategory: String, Codable, CaseIterable, Identifiable, Sendable {
         case .baby:         String(localized: "Bebek", bundle: .appLanguage)
         case .outfit:       String(localized: "Kombin", bundle: .appLanguage)
         case .interiorDecor: String(localized: "Mekân & Dekorasyon", bundle: .appLanguage)
+        case .sports:       String(localized: "Toplu Sporlar", bundle: .appLanguage)
         case .coupleMode:   String(localized: "Çift Modu", bundle: .appLanguage)
         case .video:        String(localized: "Video", bundle: .appLanguage)
         case .other:        String(localized: "Diğer", bundle: .appLanguage)
@@ -47,7 +49,7 @@ enum ProjectCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     /// "Çift Modu" bir Pro kategorisidir: iki kişi aynı karede, bölme kılavuzuyla.
     var isPro: Bool { self == .coupleMode }
 
-    /// Video modunda hizalama (ghost/smart/manual) uygulanmaz; medya doğrudan
+    /// Video modunda akıllı veya manuel hizalama uygulanmaz; medya doğrudan
     /// video klip olarak eklenir ve dışa aktarımda sırayla birleştirilir.
     var isVideoMode: Bool { self == .video }
 }
@@ -125,11 +127,11 @@ final class Entry {
     // Video modu: gerçek klip `Application Support/EntryVideos/<videoFileName>`
     // altında dosya olarak saklanır (SwiftData/CloudKit blob'una gömülmez, bkz.
     // VideoEntryStorage). `imageData` video girdilerinde ilk karenin poster'ıdır;
-    // mevcut grid/timeline/ghost kodları bu sayede değişmeden çalışır.
+    // mevcut grid ve timeline bu sayede değişmeden çalışır.
     var videoFileName: String?
     var videoDuration: Double?
 
-    // "Ghost" hizalaması için referans noktası. 0...1 aralığında NORMALIZE koordinat
+    // Saklanan kadraj referansı. 0...1 aralığında normalize koordinat
     // tutuyoruz; böylece farklı çözünürlüklerde bile aynı yere denk gelir.
     var anchorX: Double?
     var anchorY: Double?

@@ -80,7 +80,7 @@ struct PaywallView: View {
             ProFeatureRow(icon: "icloud.fill", title: "iCloud yedekleme", subtitle: "Proje ve fotoğraflar iCloud ile eşitlenir. Video klipler ve kaydedilen timelapse dosyaları bu cihazda saklanır.")
             ProFeatureRow(icon: "person.2.fill", title: "Birlikte Çekim", subtitle: "Arkadaşını davet et; aynı projeye ikiniz de kare ekleyin, önceki kareleri birlikte görün")
             ProFeatureRow(icon: "photo.on.rectangle.angled", title: "Sınırsız fotoğraf aktarımı", subtitle: "14 kare sınırı olmadan içe aktar")
-            ProFeatureRow(icon: "wand.and.rays", title: "Otomatik proje ayırma", subtitle: "Kare doğru projeye kendiliğinden gitsin")
+            ProFeatureRow(icon: "wand.and.rays", title: "Otomatik proje ayırma", subtitle: "Flapse bir proje önerir, sen onaylarsın.")
             ProFeatureRow(icon: "film", title: "Yüksek çözünürlüklü, filigransız dışa aktarma", subtitle: "Paylaşıma hazır video")
         }
         .padding(18)

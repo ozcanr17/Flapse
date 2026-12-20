@@ -32,6 +32,7 @@ enum AlignmentSubject: String, Equatable {
     case animal
     case foreground
     case scene
+    case ball
 
     init(category: ProjectCategory) {
         switch category {
@@ -41,6 +42,7 @@ enum AlignmentSubject: String, Equatable {
         case .pet: self = .animal
         case .plant: self = .foreground
         case .interiorDecor: self = .scene
+        case .sports: self = .ball
         case .baby: self = .baby
         case .child: self = .child
         case .selfPortrait, .person, .hairAndBeard: self = .face
@@ -124,11 +126,33 @@ enum FrameAligner {
     static func manualAlignmentMatches(
         frames: [Data],
         referenceIndex: Int,
-        selected: ManualAlignment
+        selected: ManualAlignment,
+        subject: AlignmentSubject = .auto,
+        cancelled: () -> Bool = { Task.isCancelled }
     ) -> [ManualAlignment?] {
         guard frames.indices.contains(referenceIndex), !frames.isEmpty else { return [] }
         guard let referenceImage = decodedCGImage(frames[referenceIndex]) else {
             return frames.indices.map { $0 == referenceIndex ? selected : nil }
+        }
+        if subject == .ball {
+            guard let diameter = selected.targetDiameter else {
+                return frames.indices.map { $0 == referenceIndex ? selected : nil }
+            }
+            let width = CGFloat(referenceImage.width), height = CGFloat(referenceImage.height)
+            let radius = diameter * min(width, height) / 2
+            let referenceBox = CGRect(x: selected.center.x * width - radius, y: selected.center.y * height - radius,
+                                      width: radius * 2, height: radius * 2)
+            let fingerprint = SportsBallDetector.fingerprint(in: referenceImage, box: referenceBox)
+            return frames.indices.map { index in
+                guard index != referenceIndex else { return selected }
+                return autoreleasepool {
+                    guard !cancelled(), let image = decodedCGImage(frames[index]),
+                          let anchor = SportsBallDetector.anchor(in: image, reference: fingerprint, cancelled: cancelled)
+                    else { return nil }
+                    return ManualAlignment(center: anchor.center, zoom: 1, rotation: 0,
+                                           targetDiameter: anchor.height * CGFloat(image.height) / CGFloat(min(image.width, image.height)))
+                }
+            }
         }
 
         let referenceLandmarks = manualLandmarks(in: referenceImage)
@@ -147,7 +171,7 @@ enum FrameAligner {
         return frames.indices.map { index -> ManualAlignment? in
             autoreleasepool {
                 guard index != referenceIndex else { return selected }
-                guard !Task.isCancelled, let targetImage = decodedCGImage(frames[index]) else { return nil }
+                guard !cancelled(), let targetImage = decodedCGImage(frames[index]) else { return nil }
                 let targetTexture = textureEnergy(targetImage)
                 guard targetTexture > 0.0005 else { return nil }
                 // Referansta anlamlı bir landmark bulunduysa hedefte yalnız ilgili
@@ -218,6 +242,8 @@ enum FrameAligner {
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:])
 
         switch subject {
+        case .ball:
+            return SportsBallDetector.anchor(in: cgImage, cancelled: cancelled)
         case .group, .scene:
             return nil
         case .face:

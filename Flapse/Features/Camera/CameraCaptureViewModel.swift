@@ -84,13 +84,6 @@ final class CameraCaptureViewModel {
     /// Önizleme katmanının bağlanacağı oturum.
     var session: AVCaptureSession { camera.session }
 
-    /// "Ghost" bindirmesi için referans fotoğraf: yeniden çekimde karenin kendisi,
-    /// normal çekimde bir önceki (en yeni) çekim.
-    var ghostImageData: Data? {
-        retakeEntry?.imageData ?? project?.sortedEntries.last?.imageData
-    }
-
-    /// Bu proje çift modu (birlikte çekim) için mi? Kamerada bölme kılavuzunu belirler.
     var isCoupleMode: Bool { project?.isCoupleMode ?? false }
 
     /// Kameranın hangi arayüzle açılacağı. Proje içindeki çekimler o projenin

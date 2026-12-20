@@ -167,6 +167,7 @@ enum Theme {
         .baby:         Color(light: "3E8E9E", dark: "7FC3D1"),
         .outfit:       Color(light: "B0568A", dark: "D98BB8"),
         .interiorDecor: Color(light: "82715B", dark: "C7B69E"),
+        .sports:       Color(light: "28716C", dark: "75C3B5"),
         .coupleMode:   Color(light: "C2566B", dark: "F191A6"),
         .video:        Color(light: "5B6B8A", dark: "9AAAD1"),
         .other:        Color(light: "6E675E", dark: "B3ABA0")
@@ -189,6 +190,7 @@ enum Theme {
         case .baby:         "stroller.fill"
         case .outfit:       "tshirt.fill"
         case .interiorDecor: "sofa.fill"
+        case .sports:       "sportscourt.fill"
         case .coupleMode:   "person.2.fill"
         case .video:        "video.fill"
         case .other:        "sparkles"

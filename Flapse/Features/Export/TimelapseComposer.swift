@@ -173,6 +173,7 @@ struct ManualAlignment: Equatable, Sendable {
     var center: CGPoint
     var zoom: CGFloat
     var rotation: Double = 0
+    var targetDiameter: CGFloat? = nil
 }
 
 struct TimelapseExportSettings: Equatable {
@@ -337,6 +338,7 @@ struct TimelapseComposer: TimelapseComposing {
         // A handful of confident single-animal detections must not lock onto a
         // secondary pet when most of a long sequence has no unique candidate.
         if subject == .animal { return max(2, frameCount / 2 + 1) }
+        if subject == .ball { return 1 }
         return max(2, (frameCount + 2) / 3)
     }
 
@@ -493,7 +495,7 @@ struct TimelapseComposer: TimelapseComposing {
         let canTrackSubject = usableCount >= minimumSubjectEvidence(for: subject, frameCount: frames.count)
         // An unresolved face identity must not be replaced by a nearby adult's
         // features through registration. Keep the original framing in those shots.
-        let anchors = canTrackSubject && subject != .group && faceTrack == nil
+        let anchors = canTrackSubject && subject != .group && subject != .ball && faceTrack == nil
             ? FrameAligner.recoveredSubjectAnchors(rawAnchors, frames: frames.map(\.imageData), cancelled: isCancelled)
             : rawAnchors
         let reference: FrameAnchor?
@@ -513,7 +515,7 @@ struct TimelapseComposer: TimelapseComposing {
 
         let sceneTransforms: [CGAffineTransform?]
         var planeProjections = [Int: PlanarSubjectRegistration.Projection]()
-        if useSmart, subject != .group, faceTrack == nil, subject.usesSceneRegistration || !canTrackSubject {
+        if useSmart, subject != .group, subject != .ball, faceTrack == nil, subject.usesSceneRegistration || !canTrackSubject {
             // Match the output aspect so normalization projects into the same
             // crop used by the renderer, including mixed portrait/landscape input.
             sceneTransforms = FrameAligner.sceneTransforms(
@@ -571,7 +573,9 @@ struct TimelapseComposer: TimelapseComposing {
         }
 
         let dateFormatter = makeDateFormatter(locale: outroAssets.locale)
-        let backdropContext = useSmart ? CIContext(options: [.cacheIntermediates: false]) : nil
+        let hasManualBall = subject == .ball && (settings.manualAnchor?.targetDiameter != nil
+            || settings.manualAnchors?.contains(where: { $0.targetDiameter != nil }) == true)
+        let backdropContext = useSmart || hasManualBall ? CIContext(options: [.cacheIntermediates: false]) : nil
         func keyframe(_ index: Int) throws -> CGImage {
             guard var image = UIImage(data: frames[index].imageData) else {
                 throw TimelapseComposerError.frameDecodingFailed
@@ -753,7 +757,27 @@ struct TimelapseComposer: TimelapseComposing {
                 context.cgContext.translateBy(x: -size.width / 2, y: -size.height / 2)
             }
 
-            if let manual = settings.manualAnchor {
+            let isBall = settings.alignmentSubject == .ball
+            let ballTransform: CGAffineTransform? = if isBall, let manual = settings.manualAnchor,
+                                                      let diameter = manual.targetDiameter {
+                SportsBallLayout.placement(image: image.size, canvas: size, center: manual.center,
+                                           diameterInPixels: diameter * min(image.size.width, image.size.height),
+                                           rotation: manual.rotation)
+            } else if isBall, settings.smartAlignment, let anchor, reference != nil {
+                SportsBallLayout.placement(image: image.size, canvas: size, center: anchor.center,
+                                           diameterInPixels: anchor.height * image.size.height)
+            } else {
+                nil
+            }
+
+            if let ballTransform {
+                let ctx = context.cgContext
+                drawAlignedEdges(image, imageToCanvas: ballTransform, canvas: size, context: ctx, renderer: backdropContext)
+                ctx.saveGState()
+                ctx.concatenate(ballTransform)
+                image.draw(at: .zero)
+                ctx.restoreGState()
+            } else if let manual = settings.manualAnchor, !isBall {
                 let ctx = context.cgContext
                 ctx.saveGState()
                 if manual.rotation != 0 {
@@ -763,7 +787,7 @@ struct TimelapseComposer: TimelapseComposing {
                 }
                 image.draw(in: manualRect(for: image, manual: manual, canvas: size))
                 ctx.restoreGState()
-            } else if settings.smartAlignment, let anchor, let reference {
+            } else if !isBall, settings.smartAlignment, let anchor, let reference {
                 drawAligned(image, anchor: anchor, reference: reference, subject: settings.alignmentSubject,
                             canvas: size, context: context.cgContext, backdropContext: backdropContext)
             } else if settings.alignmentSubject == .group {

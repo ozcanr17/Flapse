@@ -40,7 +40,7 @@ struct WelcomeView: View {
                         WelcomeFeatureRow(
                             icon: "wand.and.stars",
                             title: "Akıllı hizalama",
-                            subtitle: "Önceki karen kameranın üzerinde silik görünür; videoda kareler otomatik hizalanır"
+                            subtitle: "Akıllı hizalama, video oluştururken kareleri eşleştirmeye yardımcı olur."
                         )
                         WelcomeFeatureRow(
                             icon: "calendar.badge.clock",

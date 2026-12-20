@@ -1,6 +1,40 @@
 # Flapse — App Store Connect Listing Kit
 
-Copy-paste-ready metadata. Character limits noted per field. Fill both localizations at minimum (Turkish = primary, English = worldwide); the app itself ships 20 languages, so add more listing localizations over time using the same template.
+Working metadata, not a record of App Store Connect settings. See [launch strategy](#launch-strategy) and [localized drafts for all 20 languages](AppStoreLocalizations.md). Recheck the selected build, live products and screenshot set before submitting.
+
+## Launch strategy
+
+### Pricing and markets
+
+- Recommendation: keep the three products and one useful free project. Make yearly the primary Pro offer, monthly the low-commitment option, and lifetime a visible secondary choice. Do not require a trial or a purchase for the first useful export.
+- For discussion, start with **US $0.99 / $6.99 / $19.99** and **TR ₺24,99 / ₺199,99 / ₺599,99** (monthly / yearly / lifetime). These are proposed price points, not current prices or promises. The US proposal separates the lifetime unlock from the first year; in Turkey, ₺199,99 gives the yearly plan a discount against 12 × ₺24,99. Check selectable price points and net proceeds in Connect before choosing.
+- Keep a 7-day introductory free trial for eligible new subscribers if configured and verified. Prefer one clear message on the paywall: “7 days free, then [localized price]/year” alongside renewal/cancellation terms, Restore Purchases, and the trial-ineligible price state. A subscriber can redeem only one introductory offer per subscription group. Lifetime has no trial. [Apple: introductory offers](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions)
+- Set storefront prices in App Store Connect; let StoreKit display the billed currency and localized price. Use Apple’s starting price equivalents for most regions. Override Turkey first, then evaluate Brazil, Mexico, India, Indonesia, Thailand, and Vietnam where a separate local point is justified. Do not key the price to the in-app language. [Apple: storefront pricing](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-pricing-for-auto-renewable-subscriptions)
+- Prepare EN-US and TR immediately. Next localize whole pages for DE, FR, ES-MX, PT-BR, JA and KO, then pilot Thai, Indonesian, Vietnamese and Hindi. Localize the copy for every supported locale even if graphics roll out in waves. Do not imply that adding a locale automatically opens a storefront or improves rank. Use storefront impressions, product-page → install conversion, first export, trial → paid, renewal, and refunds to decide where to spend. Start with aggregate App Store Connect metrics; do not promise SDK-free privacy after adding new telemetry without a new audit.
+
+### Poster-style screenshots with actual UI
+
+Yes: compose editorial posters **around real screens**. Start with one short headline, an accurate screenshot large enough to read, then a result crop if it helps. Keep the first three legible at search-card scale. Repeat one typography and background system, vary the subject. Use real 6.9-inch and 13-inch captures as appropriate and use the iPad layout rather than stretching an iPhone screenshot. [Apple: screenshot guidance](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) · [Device specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
+
+| Card | EN headline | TR headline | Real screen and evidence |
+|---|---|---|---|
+| 1 | See what changed | Değişimi bir bakışta gör | A plant or room progress timeline with a before/after result. Result first. |
+| 2 | Frame the next shot | Sonraki kareyi kadrajla | Actual camera preview with the center crosshair. |
+| 3 | Set the pace | Değişimin ritmini seç | Timelapse Studio showing music and rhythm timeline. Mark paid controls as Pro. |
+| 4 | In focus, frame by frame | Her karede aynı odak | Smart/manual alignment. A sports example is a strong campaign variant **only after qualification**; show two distances and matched frames, not a fixed ball drawn over the screenshot. |
+| 5 | One project, two cameras | Tek proje, iki kamera | Invite and shared timeline, only after the two-account Production test passes. Mark Pro. |
+| 6 | Your photos, your iCloud | Fotoğrafların, kendi iCloud’unda | The optional backup switch and its actual explanation. Mark Pro where required. |
+
+- Start with EN/TR posters and keep caption layers separate for localization. For RTL mirror only typography/layout that truly mirrors in-app; don't distort screenshots. Re-capture iPad and localized UI rather than editing button labels onto the image.
+- A 15–30 s preview makes motion features tangible: begin with real output playback **in Flapse**, show the project timeline and the rhythm timeline, then play the result. Mark paid features as Pro. Use footage captured in the app, no private reference reel or employer branding. Separate demo data from actual personal accounts.
+- After baseline measurement, test Family, Plants/Home and Sports or Creators as different entry pages, not as unrelated tags. Use one marketing variable per test. [Apple: custom product pages](https://developer.apple.com/help/app-store-connect/create-custom-product-pages/configure-multiple-product-page-versions/)
+
+### Claims and App Store search
+
+- Position as **“take or import photos → arrange them in a project → share a progress video.”** The camera has a center crosshair; automatic and manual alignment operate on stills during video creation. The camera does not display the previous photo.
+- Optional iCloud backup syncs project records, photo frames and related metadata to the user’s iCloud account. Original video clips and rendered MP4 files remain local unless the user exports them. Shared projects make invited content available to participants via CloudKit. Say what happens; do not say “zero security risk,” or include the sharing claim before production permissions and the two-account flow are verified.
+- Say “arrange cuts around detected musical beats,” not that every cut lands exactly on every track. Say “centers recognized balls and keeps their size consistent,” not that tiny, obscured or multiple balls are always tracked. For follow-up build copy, invite users to **Settings → Send Feedback**; verify that destination before marketing it.
+- Use local search terms and phrases, no competitor names or redundant app-name terms. Verify exact byte counts in the App Store Connect field; the keyword budget is 100 bytes per locale, not 100 characters for all scripts. [Apple: metadata limits](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information) · [Supported localizations](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations)
 
 ---
 
@@ -11,158 +45,108 @@ Copy-paste-ready metadata. Character limits noted per field. Fill both localizat
 
 ## Subtitle (30 chars max)
 
-- EN: `Progress videos, one photo/day`  *(29)*
-- TR: `Günde bir kare, değişim filmi` *(29)*
+- EN: `Daily progress videos`
+- TR: `Günlük değişim videoları`
 
 ## Promotional Text (170 chars, editable without review)
 
-- EN: `NEW: AI fluid transitions, beat-synced music, per-photo alignment and home screen widgets. Your transformation, one photo a day — turned into a stunning video.`
-- TR: `YENİ: Akışkan AI geçişler, ritme senkron müzik, kare kare hizalama ve widget'lar. Değişimini günde bir fotoğrafla çek, etkileyici bir videoya dönüşsün.`
+- EN: `Capture or import photos, track change on a project timeline, and turn your frames into a timelapse you can share.`
+- TR: `Fotoğraf çek veya içe aktar, değişimi proje zaman çizelgesinde takip et ve karelerini paylaşabileceğin bir timelapse’e dönüştür.`
 
 ## Description (4000 chars max)
 
 ### English
 
 ```
-Document any transformation — your beard, your baby, your plant, your fitness journey — with one photo a day, and let Flapse turn it into a breathtaking timelapse video.
+See how a plant grows, a room changes or your training progresses. Take photos with Flapse or import photos you already have. Follow the change on your project timeline and turn it into a video you can share.
 
-WHY FLAPSE
-Great progress videos need two things: photos that line up, and the discipline to keep taking them. Flapse solves both. A translucent "ghost" of your previous photo overlays the camera so every shot matches. Streaks, reminders and home-screen widgets keep you coming back.
+CAPTURE AND CREATE
+• Use the camera’s center crosshair to frame a subject, or add existing photos from the library.
+• Smart Alignment can help line up still frames when you create a video. Results depend on the photos.
+• Choose a format such as 9:16, 1:1 or 16:9 and adjust the speed. Add dates or notes to give the video context.
+• Set capture reminders and follow your project’s streak.
+• Use Flapse in any of 20 in-app languages.
 
-CAPTURE, EFFORTLESSLY
-• Ghost alignment: see yesterday's frame while you shoot today's
-• Smart auto-sorting: shoot from the home screen and AI suggests the right project — you always confirm
-• Categories that understand their subject: self, child, baby, plant, pet, fitness, pregnancy, outfit and more
-• Import your existing photos — EXIF dates put them in order automatically
+FREE AND PRO
+Start with one project and up to 14 frames. Pro removes those limits and adds per-frame manual alignment, music, options to sync photo cuts with detected beats, and higher-resolution video export without the in-frame Flapse mark.
 
-CREATE CINEMATIC VIDEOS
-• Fluid AI transitions: optical-flow morphing melts one frame into the next
-• Smart alignment locks faces by the eyes, torsos by pose, bellies for pregnancy
-• Per-photo manual alignment: drag, pinch and rotate every single frame
-• Music: eight built-in moods or any song from Files — with beat-synced cuts that land every photo on the beat
-• Any format: 9:16 for Stories, 1:1, 16:9 and more — bars filled with content-aware extension, never black
-• Speed and zoom sliders, date stamps, notes, and a signature outro
-
-STAY ON STREAK
-• Fire-ring streak counter on every active project
-• Milestone celebrations at frame 100, day 30 and beyond
-• Widgets: streak status, a 5-week photo grid, and your project covers
-• Gentle reminders at the hour you choose
-
-TOGETHER & EVERYWHERE
-• Capture Together: send a link, and a friend joins your project — both of you add frames to one shared story
-• iCloud backup: sync projects and photos across devices; video files stay on the device
-• Before & After share cards and on-device AI captions for posting
-• 20 languages, switchable inside the app
-
-PRIVACY FIRST
-Flapse syncs your photos only if you turn on iCloud backup or use Capture Together. No ads, no tracking, no third-party analytics. AI runs on-device.
-
-FLAPSE PRO
-Unlimited projects and frames, per-photo alignment, fluid AI transitions, music and beat sync, Capture Together, iCloud backup, auto-sorting and high-resolution export with an optional in-frame watermark. Eligible new subscribers can start with a 7-day free trial; a one-time lifetime unlock is also available.
+Optional iCloud Backup with Pro syncs project details, photos and related metadata through your iCloud account. Original video clips and rendered timelapses are not backed up by Flapse. You can export video files separately.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://ozcanr17.github.io/Flapse/privacy
+Privacy Policy: https://ozcanr17.github.io/Flapse/privacy/
 ```
 
 ### Turkish
 
 ```
-Sakalın, bebeğin, bitkin ya da fitness yolculuğun — günde tek fotoğrafla her değişimi belgele; Flapse onu nefes kesen bir timelapse videosuna dönüştürsün.
+Bir bitkinin büyümesini, evindeki değişimi veya antrenman ilerlemeni fotoğraflarla takip et. Flapse ile fotoğraf çek ya da elindekileri içe aktar. Değişimi zaman çizelgesinde gör ve kareleri paylaşabileceğin bir timelapse’e dönüştür.
 
-NEDEN FLAPSE?
-İyi bir değişim videosu iki şey ister: hizalı kareler ve her gün çekme disiplini. Flapse ikisini de çözer. Önceki karen kameranın üzerinde silik bir "hayalet" olarak görünür; her fotoğraf aynı açıdan çekilir. Seriler, hatırlatıcılar ve widget'lar seni her gün geri getirir.
+ÇEK VE OLUŞTUR
+• Kameradaki merkez artısıyla kadrajını ayarla veya arşivinden fotoğraf ekle.
+• Akıllı hizalama, video oluştururken fotoğraf karelerini eşleştirmeye yardımcı olur. Sonuç, çekimlere göre değişebilir.
+• 9:16, 1:1 veya 16:9 gibi oranlar seç; hızı ayarla, tarih veya not ekle.
+• Çekim hatırlatıcıları ayarla ve proje serini takip et.
+• Flapse’i Türkçe dahil 20 dilde kullan.
 
-ZAHMETSİZ ÇEKİM
-• Hayalet hizalama: bugünü çekerken dünü gör
-• Akıllı ayırma: ana ekrandan çek, yapay zeka doğru projeyi önersin — onay her zaman sende
-• Konusunu anlayan kategoriler: kendim, çocuk, bebek, bitki, evcil hayvan, fitness, hamilelik, kombin ve daha fazlası
-• Var olan fotoğraflarını içe aktar — EXIF tarihleri otomatik sıralasın
+ÜCRETSİZ VE PRO
+Bir proje ve en fazla 14 kareyle ücretsiz başla. Pro bu sınırları kaldırır; kare kare manuel hizalama, müzik, fotoğraf geçişlerini algılanan ritme göre ayarlama ve görüntü içindeki Flapse etiketi olmadan daha yüksek çözünürlükte dışa aktarma seçenekleri sunar.
 
-SİNEMATİK VİDEOLAR
-• Akışkan AI geçişler: optik akış, kareleri birbirine eritir
-• Akıllı hizalama gözlerden, gövdeden ya da karından kilitler
-• Kare kare manuel hizalama: her fotoğrafı sürükle, yakınlaştır, döndür
-• Müzik: sekiz hazır ruh hali ya da Dosyalar'dan kendi şarkın — kesimler ritmin vuruşlarına oturur
-• Her format: hikayeler için 9:16, 1:1, 16:9… bantlar içerik-duyarlı dolgu ile dolar
-• Hız ve yakınlaştırma kaydırıcıları, tarih damgası, not ve imza niteliğinde kapanış
+Pro ile isteğe bağlı iCloud Yedekleme, proje bilgilerini, fotoğrafları ve ilgili kayıt bilgilerini iCloud hesabın üzerinden eşitler. Orijinal video klipleri ve üretilen timelapse dosyaları Flapse tarafından yedeklenmez. Video dosyalarını ayrıca dışa aktarabilirsin.
 
-SERİNİ KORU
-• Aktif projelerde alev çerçeveli seri sayacı
-• 100. karede, 30. günde kutlamalar
-• Widget'lar: seri durumu, 5 haftalık fotoğraf ızgarası, proje kapakların
-• Seçtiğin saatte nazik hatırlatmalar
-
-BİRLİKTE VE HER YERDE
-• Birlikte Çekim: bir bağlantı gönder, arkadaşın projene katılsın — aynı hikayeye ikiniz de kare ekleyin
-• iCloud yedekleme: projelerini ve fotoğraflarını eşitle; video dosyaları cihazda kalır
-• Önce & Sonra kartları ve cihaz üstü AI paylaşım metinleri
-• Uygulama içinden değiştirilebilen 20 dil
-
-ÖNCE GİZLİLİK
-Flapse fotoğraflarını yalnızca iCloud yedeklemeyi açtığında veya Birlikte Çekim’i kullandığında eşitler. Reklam yok, takip yok, üçüncü taraf analitik yok. Yapay zeka cihazda çalışır.
-
-FLAPSE PRO
-Sınırsız proje ve kare, kare kare hizalama, akışkan AI geçişler, müzik ve ritim senkronu, Birlikte Çekim, iCloud yedekleme, otomatik ayırma ve yüksek çözünürlüklü dışa aktarma. Videonun sağ alt köşesindeki filigranı istersen gizleyebilirsin. Uygun yeni aboneler 7 günlük ücretsiz denemeyle başlayabilir; tek seferlik ömür boyu seçeneği de vardır.
+Kullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik Politikası: https://ozcanr17.github.io/Flapse/privacy/
 ```
 
-## Keywords (100 chars, comma-separated, no spaces)
+## Keywords (100 bytes, comma-separated)
 
-- EN: `timelapse,selfie,daily,photo,progress,beard,baby,plant,fitness,streak,before after,glow up,journal`
-- TR: `timelapse,günlük,selfie,değişim,sakal,bebek,bitki,fitness,seri,önce sonra,fotoğraf,video,hamilelik`
+- Use the current EN/TR keywords from [the locale drafts](AppStoreLocalizations.md).
 
 ## Categories & Rating
 
 - Primary: **Photo & Video** · Secondary: Lifestyle
-- Age rating questionnaire → **4+** (no objectionable content; UGC stays private/off-store)
+- Complete the current questionnaire, including any content-sharing features that apply. Use the rating assigned by App Store Connect. [Apple: age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)
 
-## In-App Purchases (must match code exactly)
+## In-App Purchases (verify live prices and offers before publishing)
 
-| Reference | Product ID | Type | Price (US / TR) | Intro offer |
-|---|---|---|---|---|
-| Pro Monthly | `com.ridvan.timelapse.pro.monthly` | Auto-renewable, group "Flapse Pro" | $0.49 / 24,99₺ | 7 days free |
-| Pro Yearly | `com.ridvan.timelapse.pro.yearly` | Auto-renewable, same group | $4.99 / 249,99₺ | 7 days free |
-| Pro Lifetime | `com.ridvan.timelapse.pro.lifetime` | Non-consumable | $9.99 / 499,99₺ | — |
+| Reference | Product ID | Type |
+|---|---|---|
+| Pro Monthly | `com.ridvan.timelapse.pro.monthly` | Auto-renewable, proposed group "Flapse Pro" |
+| Pro Yearly | `com.ridvan.timelapse.pro.yearly` | Auto-renewable, proposed same group |
+| Pro Lifetime | `com.ridvan.timelapse.pro.lifetime` | Non-consumable |
 
 Localized IAP display names: Pro (Aylık/Monthly), Pro (Yıllık/Yearly), Pro (Ömür Boyu/Lifetime).
 
-## Screenshot Plan (6.9" iPhone + 13" iPad)
-
-1. Home with photo cards + fire streak border — “One photo a day”
-2. Camera with ghost overlay — “Perfectly aligned, every time”
-3. Timelapse Studio with music + beat sync — “Cuts that hit the beat”
-4. Fluid transition mid-morph frame — “AI melts frame into frame”
-5. Before & After card — “87 days of change”
-6. Widgets on a home screen — “Your streak, always visible”
 
 ## App Privacy (Nutrition Labels)
 
 - **Data collected:** Other User Content (feedback text), Email Address (optional feedback contact), and Other Diagnostic Data (app version, iOS version, device model). Conservatively declare all three as linked to identity because they can coexist in one feedback record and CloudKit assigns the record to a stable user identifier. They are used only for App Functionality and never for tracking. Photos, location tags and Sign in with Apple data stay on device or in the user's private iCloud/CloudKit, which the developer cannot access.
-- Tracking: **No**. There is no analytics, advertising SDK or third-party runtime dependency. The privacy manifest also declares UserDefaults required-reason APIs (CA92.1, 1C8F.1).
+- Tracking: **No** based on the current source. There is no analytics or advertising SDK in the app. Reconfirm the shipped archive and live privacy questionnaire before submitting.
 
 ## App Review Notes (paste into the Notes field)
 
 ```
 Flapse is a daily-photo timelapse app. No account is required: Sign in with Apple is optional (a "Continue without signing in" option is offered). Sign in with Apple and the device's iCloud account are separate; personal iCloud backup is turned on in Settings. It syncs project records and photos, not original video clip or rendered timelapse files. Flapse stores the optional Apple sign-in identifier only in the device Keychain and sends no account record to a developer server. The local sign-in record can be deleted in Settings → Hesap → Hesabı sil.
 
-• Pro paywall: tap + on the home screen after one project exists, or Settings → Upgrade. Eligible new subscribers receive a 7-day free trial; a sandbox account can complete the flow.
-• Capture Together requires an iCloud account; without one the app falls back to a plain text invite. Testing needs two iCloud accounts (owner shares a link, invitee joins).
-• Music: 8 bundled tracks are included. Users may also import their own audio files; content responsibility lies with the user, and files never leave the device except inside the user's own exported video. Distribution rights for all bundled tracks must be confirmed before submission.
-• AI features (fluid transitions, captions) run fully on-device via Apple frameworks (Vision, Foundation Models). No server component exists.
+• The Pro paywall is accessible through Settings. Prices and introductory offers, if available, are supplied by StoreKit. Restore Purchases is available.
+• Photo alignment is performed when creating a video, not in the camera preview. Manual alignment and music selection require Pro. Music can be imported from Files.
+• Optional Capture Together uses Apple's CloudKit sharing. The owner and invitee need distinct iCloud accounts to test it.
+• Subject recognition, transition processing, and supported on-device caption generation operate on-device. Captions have a non-AI fallback when the model or language is unavailable.
 ```
+
+Before using these notes, verify the CloudKit sharing path and bundled music distribution rights. Do not use an unverified trial or account entitlement as a review instruction.
 
 ## What's New (v1.0)
 
-- EN: `Welcome to Flapse! Ghost-aligned daily capture, AI fluid transitions, beat-synced music, Capture Together and widgets — everything you need to turn change into cinema.`
-- TR: `Flapse'e hoş geldin! Hayalet hizalamalı günlük çekim, akışkan AI geçişler, ritme senkron müzik, Birlikte Çekim ve widget'lar — değişimi sinemaya dönüştür.`
+- EN: `Capture or import photo frames and turn them into shareable timelapses. Choose the format, framing and pace in Timelapse Studio.`
+- TR: `Fotoğraf çek veya içe aktar ve kareleri paylaşılabilir timelapse videolarına dönüştür. Oranı, kadrajı ve hızı Timelapse Stüdyosu’nda ayarla.`
 
 ## Pre-submission checklist
 
 - [ ] CloudKit schema deployed to Production
 - [ ] Paid Apps agreement Active; bank + tax complete (IAP'ler bu olmadan oluşturulamaz)
 - [ ] Small Business Program (başvuruldu, onay bekliyor — yayını BLOKLAMAZ; onaylanınca komisyon %15'e düşer)
-- [ ] 3 IAPs created, priced (TR overrides), trial offers attached, review screenshots uploaded
+- [ ] Confirm the three live IAP products, storefront prices, any introductory offers, and matching review evidence
 - [ ] Terms & Privacy URLs live (update the URLs above to your real pages before submitting)
-- [x] Turkish screenshots captured (6.9" iPhone and 13" iPad)
+- [ ] Confirm that the selected Turkish and English screenshots match the submitted build; [exclude archived assets](../AppStoreScreenshots/README.md)
 - [ ] TR + EN metadata entered in App Store Connect
 - [ ] TestFlight pass on a real device: capture, Akışkan export, imported-song beat sync, per-photo alignment, Capture Together across two devices, widgets
